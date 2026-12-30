@@ -89,7 +89,7 @@ public class TrigTest {
         
         assertNotNull(Trig.Physical.INTERSECTED);
         assertEquals("IN", Trig.Physical.INTERSECTED.code());
-        assertEquals("Intersected Station", Trig.Physical.INTERSECTED.toString());
+        assertEquals("Intersected", Trig.Physical.INTERSECTED.toString());
     }
 
     @Test
