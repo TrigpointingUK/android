@@ -64,6 +64,7 @@ public class MainActivity extends BaseActivity implements SyncListener {
     public static final String     TAG ="MainActivity";
     private static final String RUNBEFORE = "RUNBEFORE";
     private static final String AUTO_SYNC_RUN = "AUTO_SYNC_RUN";
+    private static final long LOGOUT_SYNC_TIMEOUT_SECONDS = 10;
     private SharedPreferences     mPrefs;
 
     private TextView            mPillarCount;
@@ -81,6 +82,7 @@ public class MainActivity extends BaseActivity implements SyncListener {
     private AuthPreferences authPreferences;
     private Auth0Config auth0Config;
     private TrigApiClient trigApiClient;
+    private boolean mLogoutInProgress = false;
     
     // Modern activity result launchers
     private ActivityResultLauncher<Intent> nearestLauncher;
@@ -389,10 +391,68 @@ public class MainActivity extends BaseActivity implements SyncListener {
     }
 
     /**
-     * Logout from Auth0 and clear local data
+     * Log out, which clears the user's marks from this device. Save them to the server first,
+     * and if that isn't possible check that the user is happy to lose them.
      */
     private void doLogout() {
-        Log.i(TAG, "doLogout: Starting logout process");
+        if (mLogoutInProgress) {
+            return;
+        }
+        mLogoutInProgress = true;
+        AlertDialog saving = new AlertDialog.Builder(this)
+                .setMessage(R.string.logout_saving_marks)
+                .setCancelable(false)
+                .show();
+
+        CompletableFuture.supplyAsync(
+                () -> MarksSync.saveBeforeLogout(this, LOGOUT_SYNC_TIMEOUT_SECONDS), executor)
+            .whenComplete((unsaved, error) -> runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                saving.dismiss();
+                if (error != null) {
+                    Log.e(TAG, "doLogout: Couldn't check for unsaved marks", error);
+                    mLogoutInProgress = false;
+                    Toast.makeText(this, R.string.logout_check_failed, Toast.LENGTH_LONG).show();
+                } else if (unsaved.isEmpty()) {
+                    mLogoutInProgress = false;
+                    completeLogout();
+                } else {
+                    showUnsavedMarksDialog(unsaved);
+                }
+            }));
+    }
+
+    private void showUnsavedMarksDialog(MarksSync.Unsaved unsaved) {
+        StringBuilder message = new StringBuilder();
+        if (unsaved.marks > 0) {
+            message.append(getResources().getQuantityString(R.plurals.logout_unsaved_marks, unsaved.marks, unsaved.marks));
+        }
+        if (unsaved.removals > 0) {
+            if (message.length() > 0) {
+                message.append("\n\n");
+            }
+            message.append(getResources().getQuantityString(R.plurals.logout_unsent_removals, unsaved.removals, unsaved.removals));
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.logout_confirm_title)
+                .setMessage(message)
+                .setPositiveButton(R.string.logout_anyway, (dialog, which) -> completeLogout())
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
+                    // The attempt to save may have found that the session has expired
+                    updateUserDisplay();
+                    invalidateOptionsMenu();
+                })
+                .setOnDismissListener(dialog -> mLogoutInProgress = false)
+                .show();
+    }
+
+    /**
+     * Logout from Auth0 and clear local data
+     */
+    private void completeLogout() {
+        Log.i(TAG, "completeLogout: Starting logout process");
         
         // Clear auth data immediately (synchronous)
         authPreferences.clearAuthData();
@@ -403,7 +463,7 @@ public class MainActivity extends BaseActivity implements SyncListener {
         editor.remove("username");
         editor.remove("plaintextpassword");
         editor.commit();  // Synchronous to ensure immediate clearing
-        Log.i(TAG, "doLogout: Cleared legacy username/password");
+        Log.i(TAG, "completeLogout: Cleared legacy username/password");
         
         // Clear user logs from database
         DbHelper dbHelper = new DbHelper(this);

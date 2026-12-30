@@ -12,9 +12,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import uk.trigpointing.android.DbHelper;
 import uk.trigpointing.android.api.AuthPreferences;
@@ -133,6 +135,55 @@ public final class MarksSync {
             run(app, true);
             new Handler(Looper.getMainLooper()).post(onSynced);
         });
+    }
+
+    /** Changes to marks that would be lost if the local copy were cleared now. */
+    public static final class Unsaved {
+        public final int marks;
+        /** Trigs the user has unmarked that would come back marked. */
+        public final int removals;
+
+        public Unsaved(int marks, int removals) {
+            this.marks = marks;
+            this.removals = removals;
+        }
+
+        public boolean isEmpty() {
+            return marks == 0 && removals == 0;
+        }
+
+        public static Unsaved count(DbHelper db) {
+            MarksStore store = db.marks();
+            return new Unsaved(store.countUnsavedMarks(), store.countUnsentRemovals());
+        }
+    }
+
+    /**
+     * Make a last attempt to send any unsaved changes before logging out. Blocks for up to the
+     * time given, so call it off the main thread.
+     *
+     * @return what still hasn't been saved
+     */
+    public static Unsaved saveBeforeLogout(Context context, long timeoutSeconds) {
+        Context app = context.getApplicationContext();
+        DbHelper db = new DbHelper(app);
+        db.open();
+        try {
+            Unsaved unsaved = Unsaved.count(db);
+            if (unsaved.isEmpty()) {
+                return unsaved;
+            }
+            try {
+                EXECUTOR.submit(() -> run(app)).get(timeoutSeconds, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (ExecutionException | TimeoutException e) {
+                Log.w(TAG, "Couldn't save marks before logout", e);
+            }
+            return Unsaved.count(db);
+        } finally {
+            db.close();
+        }
     }
 
     /** Note who the marks belong to as soon as we know, so they can't end up in another account. */

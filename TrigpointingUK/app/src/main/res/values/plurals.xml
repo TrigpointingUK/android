@@ -9,4 +9,12 @@
         <item quantity="one">Your Marked list on the TrigpointingUK website is full (1000 trigpoints), so %1$d trigpoint couldn’t be added and is no longer marked.</item>
         <item quantity="other">Your Marked list on the TrigpointingUK website is full (1000 trigpoints), so %1$d trigpoints couldn’t be added and are no longer marked.</item>
     </plurals>
+    <plurals name="logout_unsaved_marks">
+        <item quantity="one">%1$d mark hasn’t been saved to your TrigpointingUK account yet and will be lost if you log out now.</item>
+        <item quantity="other">%1$d marks haven’t been saved to your TrigpointingUK account yet and will be lost if you log out now.</item>
+    </plurals>
+    <plurals name="logout_unsent_removals">
+        <item quantity="one">%1$d trigpoint you unmarked hasn’t been updated in your account yet, and will be marked again when you next log in.</item>
+        <item quantity="other">%1$d trigpoints you unmarked haven’t been updated in your account yet, and will be marked again when you next log in.</item>
+    </plurals>
 </resources>
