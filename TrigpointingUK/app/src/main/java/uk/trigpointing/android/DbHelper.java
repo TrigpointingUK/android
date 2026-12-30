@@ -17,6 +17,7 @@ import android.widget.Toast;
 import java.util.Locale;
 
 import uk.trigpointing.android.filter.Filter;
+import uk.trigpointing.android.marks.MarksStore;
 import uk.trigpointing.android.types.Condition;
 import uk.trigpointing.android.types.PhotoSubject;
 import uk.trigpointing.android.types.Trig;
@@ -24,7 +25,7 @@ import uk.trigpointing.android.types.Trig;
 public class DbHelper {
     private static final String TAG                    = "DbHelper";
 
-    private static final int     DATABASE_VERSION     = 13;
+    private static final int     DATABASE_VERSION     = 14;
     private static final String DATABASE_NAME        = "trigpointinguk";
     public  static final String TRIG_TABLE            = "trig";
     public     static final String TRIG_ID                = "_id";
@@ -148,6 +149,7 @@ public class DbHelper {
             db.execSQL(LOG_CREATE);
             db.execSQL(PHOTO_CREATE);
             db.execSQL(MARK_CREATE);
+            MarksStore.createSyncTables(db);
         }
         @Override
         public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
@@ -160,6 +162,8 @@ public class DbHelper {
             db.execSQL("DROP TABLE IF EXISTS " + TRIG_TABLE);
             db.execSQL(TRIG_CREATE);
             
+            MarksStore.createSyncTables(db);
+
             // Note: LOG_TABLE, PHOTO_TABLE, MARK_TABLE are preserved
             // The app will detect empty trig table and trigger download + sync automatically
         }
@@ -309,7 +313,7 @@ public class DbHelper {
             // Delete all records from the log, photo, and mark tables
             mDb.delete(LOG_TABLE, null, null);
             mDb.delete(PHOTO_TABLE, null, null);
-            mDb.delete(MARK_TABLE, null, null);
+            marks().clear();
 
             // Reset the 'logged' status for all trigpoints
             ContentValues args = new ContentValues();
@@ -953,16 +957,15 @@ public class DbHelper {
     public Boolean setMarkedTrig(long trig_id, Boolean mark) {
         Log.i(TAG, "setMarkedTrig - " + trig_id + " - " + mark);
         
-        if (mark) {
-            ContentValues initialValues = new ContentValues();
-            initialValues.put(MARK_ID            , trig_id);
-            mDb.insert(MARK_TABLE, null, initialValues);
-            return true;
-        } else {
-            mDb.delete(MARK_TABLE, MARK_ID + "=" + trig_id, null);
-            return false;
-        }
+        marks().setMarked(trig_id, mark);
+        return mark;
     }
+
+    /** Marks, along with the changes waiting to be synced. The database must be open. */
+    public MarksStore marks() {
+        return new MarksStore(mDb);
+    }
+
     public Boolean isMarkedTrig(long trig_id) {
         Log.i(TAG, "isMarkedTrig - " + trig_id);
         
