@@ -24,6 +24,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import uk.trigpointing.android.DbHelper;
+import uk.trigpointing.android.TestDatabase;
 import uk.trigpointing.android.api.TrigApiClient.MarksSyncException;
 import uk.trigpointing.android.api.TrigApiClient.MarksSyncRequest;
 import uk.trigpointing.android.api.TrigApiClient.MarksSyncResponse;

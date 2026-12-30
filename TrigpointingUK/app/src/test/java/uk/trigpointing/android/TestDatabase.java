@@ -1,14 +1,13 @@
-package uk.trigpointing.android.marks;
+package uk.trigpointing.android;
 
 import org.robolectric.util.ReflectionHelpers;
 
-import uk.trigpointing.android.DbHelper;
 
 /** DbHelper shares one connection between all users, so it has to be reset between tests. */
-final class TestDatabase {
+public final class TestDatabase {
     private TestDatabase() {}
 
-    static void reset() {
+    public static void reset() {
         android.database.sqlite.SQLiteOpenHelper helper =
                 ReflectionHelpers.getStaticField(DbHelper.class, "sDbHelper");
         if (helper != null) {

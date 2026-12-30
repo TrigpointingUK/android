@@ -35,7 +35,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.ContextCompat;
 import uk.trigpointing.android.common.BaseActivity;
-import uk.trigpointing.android.common.ClearCacheTask;
+import uk.trigpointing.android.common.ClearCacheWarning;
 import uk.trigpointing.android.logging.SyncListener;
 import uk.trigpointing.android.logging.SyncTask;
 import uk.trigpointing.android.mapping.DownloadMapsActivity;
@@ -334,7 +334,7 @@ public class MainActivity extends BaseActivity implements SyncListener {
             startActivity(new Intent(this, DownloadTrigsActivity.class));
             return true;
         } else if (itemId == R.id.action_clearcache) {
-            new ClearCacheTask(this).execute();
+            ClearCacheWarning.show(this);
             return true;
         } else if (itemId == R.id.action_exit) {
             finish();

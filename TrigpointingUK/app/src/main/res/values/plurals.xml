@@ -17,4 +17,28 @@
         <item quantity="one">%1$d trigpoint you unmarked hasn’t been updated in your account yet, and will be marked again when you next log in.</item>
         <item quantity="other">%1$d trigpoints you unmarked haven’t been updated in your account yet, and will be marked again when you next log in.</item>
     </plurals>
+    <plurals name="clear_cache_logs">
+        <item quantity="one">%1$d log not sent to TrigpointingUK yet</item>
+        <item quantity="other">%1$d logs not sent to TrigpointingUK yet</item>
+    </plurals>
+    <plurals name="clear_cache_photos">
+        <item quantity="one">%1$d photo not sent to TrigpointingUK yet</item>
+        <item quantity="other">%1$d photos not sent to TrigpointingUK yet</item>
+    </plurals>
+    <plurals name="clear_cache_unsaved_marks">
+        <item quantity="one">%1$d mark not saved to your TrigpointingUK account yet</item>
+        <item quantity="other">%1$d marks not saved to your TrigpointingUK account yet</item>
+    </plurals>
+    <plurals name="clear_cache_unsent_removals">
+        <item quantity="one">%1$d trigpoint you unmarked, which will be marked again</item>
+        <item quantity="other">%1$d trigpoints you unmarked, which will be marked again</item>
+    </plurals>
+    <plurals name="clear_cache_trigs">
+        <item quantity="one">%1$,d trigpoint</item>
+        <item quantity="other">%1$,d trigpoints</item>
+    </plurals>
+    <plurals name="clear_cache_saved_marks">
+        <item quantity="one">%1$d mark saved to your TrigpointingUK account</item>
+        <item quantity="other">%1$d marks saved to your TrigpointingUK account</item>
+    </plurals>
 </resources>

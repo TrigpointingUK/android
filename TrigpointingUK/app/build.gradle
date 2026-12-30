@@ -127,6 +127,11 @@ android {
         baseline = file("lint-baseline.xml")
     }
     
+    testOptions {
+        // Lets Robolectric tests use the app's strings
+        unitTests.includeAndroidResources = true
+    }
+
     // Make source sets explicit so IDEs reliably detect classpath
     sourceSets {
         main {

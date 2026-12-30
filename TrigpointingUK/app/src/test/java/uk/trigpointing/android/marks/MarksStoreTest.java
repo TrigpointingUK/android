@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import uk.trigpointing.android.DbHelper;
+import uk.trigpointing.android.TestDatabase;
 
 @RunWith(RobolectricTestRunner.class)
 public class MarksStoreTest {
