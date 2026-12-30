@@ -39,6 +39,7 @@ import uk.trigpointing.android.common.ClearCacheTask;
 import uk.trigpointing.android.logging.SyncListener;
 import uk.trigpointing.android.logging.SyncTask;
 import uk.trigpointing.android.mapping.DownloadMapsActivity;
+import uk.trigpointing.android.marks.MarksSync;
 import uk.trigpointing.android.nearest.NearestActivity;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -135,6 +136,8 @@ public class MainActivity extends BaseActivity implements SyncListener {
         if (authPreferences.isLoggedIn() && authPreferences.getApiUserId() == null) {
             Log.i(TAG, "onCreate: API user profile missing, fetching from server");
             fetchAndStoreApiUser();
+        } else {
+            executor.execute(this::claimMarks);
         }
         
         Log.i(TAG, "onCreate: Populating counts");
@@ -1071,6 +1074,18 @@ public class MainActivity extends BaseActivity implements SyncListener {
         }
     }
 
+    private void claimMarks() {
+        DbHelper db = new DbHelper(this);
+        try {
+            db.open();
+            MarksSync.claimForCurrentUser(this, db);
+        } catch (SQLException e) {
+            Log.e(TAG, "claimMarks: Couldn't record who the marks belong to", e);
+        } finally {
+            db.close();
+        }
+    }
+
     private void fetchAndStoreApiUser() {
         if (trigApiClient == null || !authPreferences.isLoggedIn()) {
             return;
@@ -1079,8 +1094,10 @@ public class MainActivity extends BaseActivity implements SyncListener {
         trigApiClient.getCurrentUser(new TrigApiClient.ApiCallback<TrigApiClient.UserProfile>() {
             @Override
             public void onSuccess(TrigApiClient.UserProfile result) {
-                if (result != null) {
+                // The user may have logged out while we were waiting
+                if (result != null && authPreferences.isLoggedIn()) {
                     authPreferences.storeApiUser(result);
+                    claimMarks();
                     runOnUiThread(() -> {
                         updateUserDisplay();
                         invalidateOptionsMenu();

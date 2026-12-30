@@ -145,9 +145,14 @@ public final class MarksStore {
     /**
      * Record the marks as belonging to this user. Unowned marks are adopted; marks belonging
      * to somebody else are cleared first, so they never reach the wrong account.
+     *
+     * @param stillSignedIn checked inside the transaction, so a logout can't slip in between
      */
-    public void claimFor(int userId) {
+    public void claimFor(int userId, BooleanSupplier stillSignedIn) {
         inTransaction(() -> {
+            if (!stillSignedIn.getAsBoolean()) {
+                return false;
+            }
             Integer owner = ownerId();
             if (owner != null && owner == userId) {
                 return true;
@@ -190,7 +195,6 @@ public final class MarksStore {
     /**
      * Claim the marks for this user and capture what needs to be sent.
      *
-     * @param stillSignedIn checked inside the transaction, so a logout can't slip in between
      * @return null if the user is no longer signed in
      */
     public Snapshot beginSync(int userId, BooleanSupplier stillSignedIn) {
@@ -199,7 +203,7 @@ public final class MarksStore {
             if (!stillSignedIn.getAsBoolean()) {
                 return false;
             }
-            claimFor(userId);
+            claimFor(userId, stillSignedIn);
             snapshot[0] = new Snapshot(!isFirstSyncDone(), marks(), pending());
             ContentValues values = new ContentValues();
             values.put(PENDING_MAYBE_SENT, 1);

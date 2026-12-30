@@ -119,6 +119,26 @@ public class AuthPreferences {
     }
     
     /**
+     * The stored Trigpointing API user id, but only if it belongs to the account that is
+     * signed in now. A profile requested before a change of user can be stored after it.
+     */
+    public Integer getVerifiedApiUserId() {
+        TrigApiClient.UserProfile apiUser = getApiUser();
+        String auth0UserId = getAuth0UserId();
+        if (!isLoggedIn() || apiUser == null
+                || (apiUser.auth0_user_id != null && auth0UserId != null
+                        && !apiUser.auth0_user_id.equals(auth0UserId))) {
+            return null;
+        }
+        return getApiUserId();
+    }
+
+    public boolean isLoggedInAs(int apiUserId) {
+        Integer current = getApiUserId();
+        return isLoggedIn() && current != null && current == apiUserId;
+    }
+
+    /**
      * Clear all stored authentication data
      */
     public void clearAuthData() {

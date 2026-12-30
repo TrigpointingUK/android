@@ -30,6 +30,7 @@ import uk.trigpointing.android.common.CountingMultipartEntity.ProgressListener;
 import uk.trigpointing.android.common.ProgressRequestBody;
 import uk.trigpointing.android.api.TrigApiClient;
 import uk.trigpointing.android.api.AuthPreferences;
+import uk.trigpointing.android.marks.MarksSync;
 import okhttp3.FormBody;
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
@@ -204,6 +205,9 @@ public class SyncTask implements ProgressListener {
                 mDb.open();
                 if (trigId.length == 0) {
                     if (ERROR == readLogsFromTUK()) {
+                        return ERROR;
+                    }
+                    if (ERROR == syncMarks()) {
                         return ERROR;
                     }
                 }
@@ -674,6 +678,17 @@ public class SyncTask implements ProgressListener {
     
     
     
+    private Integer syncMarks() {
+        updateProgress(BLANKPROGRESS);
+        updateProgress(MESSAGE, R.string.syncMarks);
+        MarksSync.Outcome outcome = MarksSync.run(mCtx);
+        if (outcome.status == MarksSync.Status.SYNCED || outcome.status == MarksSync.Status.UNAVAILABLE) {
+            return SUCCESS;
+        }
+        mErrorMessage = outcome.errorMessage;
+        return ERROR;
+    }
+
     private void fetchUserLogsPage(int userId, String nextLink, java.util.List<TrigApiClient.UserLog> accumulator,
                                    java.util.concurrent.atomic.AtomicInteger totalCount,
                                    java.util.concurrent.CountDownLatch latch,

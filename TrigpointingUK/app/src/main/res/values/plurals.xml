@@ -5,4 +5,8 @@
         <item quantity="one">%1$d tile cached</item>
         <item quantity="other">%1$d tiles cached</item>
     </plurals>
+    <plurals name="marks_list_full">
+        <item quantity="one">Your Marked list on the TrigpointingUK website is full (1000 trigpoints), so %1$d trigpoint couldn’t be added and is no longer marked.</item>
+        <item quantity="other">Your Marked list on the TrigpointingUK website is full (1000 trigpoints), so %1$d trigpoints couldn’t be added and are no longer marked.</item>
+    </plurals>
 </resources>

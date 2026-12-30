@@ -128,10 +128,10 @@ public class MarksStoreTest {
     public void unownedMarksAreAdoptedButAnotherUsersAreCleared() {
         MarksStore store = open();
         db.setMarkedTrig(1, true);
-        store.claimFor(USER);
+        store.claimFor(USER, () -> true);
         assertEquals(ids(1L), store.marks());
 
-        store.claimFor(OTHER_USER);
+        store.claimFor(OTHER_USER, () -> true);
         assertTrue(store.marks().isEmpty());
         assertTrue(store.pending().isEmpty());
         assertFalse(store.isFirstSyncDone());

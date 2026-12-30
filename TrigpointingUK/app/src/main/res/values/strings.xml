@@ -38,6 +38,9 @@
     <string name="reset">Reset</string>
 
     <string name="syncToTUK">Syncing to TUK…</string>
+    <string name="syncMarks">Syncing marked trigpoints…</string>
+    <string name="marks_notice_title">Marked trigpoints</string>
+    <string name="marks_no_default_list">Your marked trigpoints can’t be saved to the TrigpointingUK website, because you already have the maximum number of lists there. They’re still marked on this device, and will sync once you delete a list on the website or make one of your lists the default.</string>
     <string name="syncPhotosToTUK">Syncing photos to TUK…</string>
     <string name="syncLogsFromTUK">Syncing logs from TUK…</string>
     <string name="toastPleaseLogin">Please login for a more personalised experience</string>

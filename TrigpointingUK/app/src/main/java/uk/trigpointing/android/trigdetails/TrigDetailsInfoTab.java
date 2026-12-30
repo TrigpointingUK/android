@@ -17,8 +17,6 @@ import android.view.View;
 import android.view.View.OnClickListener;
 import android.widget.Button;
 import android.widget.CheckBox;
-import android.widget.CompoundButton;
-import android.widget.CompoundButton.OnCheckedChangeListener;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -28,6 +26,7 @@ import java.util.Locale;
 import uk.trigpointing.android.DbHelper;
 import uk.trigpointing.android.R;
 import uk.trigpointing.android.mapping.LeafletMapActivity;
+import uk.trigpointing.android.marks.MarksSync;
 import uk.trigpointing.android.types.Condition;
 import uk.trigpointing.android.types.LatLon;
 import uk.trigpointing.android.types.Trig;
@@ -74,22 +73,16 @@ public class TrigDetailsInfoTab extends BaseTabActivity {
             mPrefs = PreferenceManager.getDefaultSharedPreferences(this);
 
         mMark = findViewById(R.id.mark);
-        mMark.setOnCheckedChangeListener(new OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                try {
-                    mDb.setMarkedTrig(mTrigId, isChecked);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-                // Request parent to refresh header immediately
-                try {
-                    android.app.Activity parent = getParent();
-                    if (parent instanceof TrigDetailsActivity) {
-                        ((TrigDetailsActivity) parent).refreshHeaderNow();
-                    }
-                } catch (Exception ignored) {}
+        // The database holds the mark; a restored checkbox could be older than the last sync
+        mMark.setSaveEnabled(false);
+        // Listen for clicks, not changes, so only the user's own changes are recorded
+        mMark.setOnClickListener(v -> {
+            try {
+                MarksSync.setMarked(this, mDb, mTrigId, mMark.isChecked(), this::refreshMark);
+            } catch (Exception e) {
+                Log.e(TAG, "Couldn't update mark", e);
             }
+            refreshHeader();
         });
 
         // View on map link
@@ -148,6 +141,27 @@ public class TrigDetailsInfoTab extends BaseTabActivity {
     }
 
     
+    /** Show the mark as it stands after a sync, which may have changed it. */
+    private void refreshMark() {
+        if (isDestroyed() || mDb == null || mDb.mDb == null || !mDb.mDb.isOpen()) {
+            return;
+        }
+        boolean marked = mDb.isMarkedTrig(mTrigId);
+        if (marked != mMark.isChecked()) {
+            mMark.setChecked(marked);
+            refreshHeader();
+        }
+    }
+
+    private void refreshHeader() {
+        try {
+            android.app.Activity parent = getParent();
+            if (parent instanceof TrigDetailsActivity) {
+                ((TrigDetailsActivity) parent).refreshHeaderNow();
+            }
+        } catch (Exception ignored) {}
+    }
+
     private void populateFields() {
         // get trig info from database
         mDb = new DbHelper(TrigDetailsInfoTab.this);

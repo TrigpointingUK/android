@@ -11,6 +11,8 @@ import android.content.SharedPreferences.Editor;
 import androidx.preference.PreferenceManager;
 import android.util.Log;
 
+import uk.trigpointing.android.marks.MarksNotices;
+
 
 
 public class MainApplication extends Application {
@@ -19,6 +21,7 @@ public class MainApplication extends Application {
         @Override
     public void onCreate() {
         super.onCreate();
+        MarksNotices.install(this);
         
         Log.i(TAG, "Application starting - using Leaflet for all mapping");
         

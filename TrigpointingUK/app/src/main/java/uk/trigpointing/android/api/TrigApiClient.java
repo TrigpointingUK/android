@@ -528,6 +528,42 @@ public class TrigApiClient {
     }
 
     /**
+     * Apply changes to the user's default list, which holds their marked trigs, and return its
+     * full contents. Safe to retry. Blocks, so call it off the main thread.
+     */
+    public MarksSyncResponse syncMarks(java.util.List<Long> add, java.util.List<Long> remove) throws MarksSyncException {
+        Log.i(TAG, "syncMarks: adding " + add.size() + ", removing " + remove.size());
+
+        String token;
+        try {
+            token = ensureValidToken().get(60, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new MarksSyncException(0, "Interrupted");
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw new MarksSyncException(0, mapAuthenticationError(e.getCause()));
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new MarksSyncException(0, AUTH_TRANSIENT_MESSAGE);
+        }
+
+        Request httpRequest = new Request.Builder()
+                .url(API_BASE_URL + "/lists/default/sync")
+                .post(RequestBody.create(gson.toJson(new MarksSyncRequest(add, remove)),
+                        MediaType.get("application/json; charset=utf-8")))
+                .addHeader("Authorization", "Bearer " + token)
+                .build();
+        try (Response response = httpClient.newCall(httpRequest).execute()) {
+            String responseBody = response.body() != null ? response.body().string() : "";
+            if (!response.isSuccessful()) {
+                throw new MarksSyncException(response.code(), parseErrorMessage(responseBody, response.code()));
+            }
+            return gson.fromJson(responseBody, MarksSyncResponse.class);
+        } catch (IOException | com.google.gson.JsonParseException e) {
+            throw new MarksSyncException(0, "Error: " + e.getMessage());
+        }
+    }
+
+    /**
      * Update current user profile
      */
     public void updateCurrentUser(UserProfileUpdateRequest request, ApiCallback<UserProfile> callback) {
@@ -843,6 +879,37 @@ public class TrigApiClient {
     }
 
     // Request/Response models
+    public static class MarksSyncRequest {
+        public final java.util.List<Long> add;
+        public final java.util.List<Long> remove;
+
+        public MarksSyncRequest(java.util.List<Long> add, java.util.List<Long> remove) {
+            this.add = add;
+            this.remove = remove;
+        }
+    }
+
+    public static class MarksSyncResponse {
+        public Integer list_id;     // null if the user has no default list
+        public String list_name;
+        public java.util.List<Long> trig_ids;
+        public java.util.List<SkippedMark> skipped;
+    }
+
+    public static class SkippedMark {
+        public long trig_id;
+        public String reason;       // unknown_trig, list_full, no_default_list
+    }
+
+    public static class MarksSyncException extends Exception {
+        public final int httpStatus;    // 0 if there was no response
+
+        public MarksSyncException(int httpStatus, String message) {
+            super(message);
+            this.httpStatus = httpStatus;
+        }
+    }
+
 
     public static class LogCreateRequest {
         public long trigId;
