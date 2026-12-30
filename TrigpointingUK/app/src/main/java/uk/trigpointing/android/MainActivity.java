@@ -36,6 +36,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.ContextCompat;
 import uk.trigpointing.android.common.BaseActivity;
 import uk.trigpointing.android.common.ClearCacheWarning;
+import uk.trigpointing.android.common.UnsavedWork;
 import uk.trigpointing.android.logging.SyncListener;
 import uk.trigpointing.android.logging.SyncTask;
 import uk.trigpointing.android.mapping.DownloadMapsActivity;
@@ -391,8 +392,9 @@ public class MainActivity extends BaseActivity implements SyncListener {
     }
 
     /**
-     * Log out, which clears the user's marks from this device. Save them to the server first,
-     * and if that isn't possible check that the user is happy to lose them.
+     * Log out, which clears the user's marks and unsent logs and photos from this device. Save
+     * marks to the server first, then check that the user is happy to lose whatever is left.
+     * Logs and photos aren't sent automatically, as the user may not have finished them.
      */
     private void doLogout() {
         if (mLogoutInProgress) {
@@ -404,37 +406,29 @@ public class MainActivity extends BaseActivity implements SyncListener {
                 .setCancelable(false)
                 .show();
 
-        CompletableFuture.supplyAsync(
-                () -> MarksSync.saveBeforeLogout(this, LOGOUT_SYNC_TIMEOUT_SECONDS), executor)
-            .whenComplete((unsaved, error) -> runOnUiThread(() -> {
+        CompletableFuture.supplyAsync(() -> {
+                MarksSync.saveBeforeLogout(this, LOGOUT_SYNC_TIMEOUT_SECONDS);
+                return UnsavedWork.describeForLogout(this);
+            }, executor)
+            .whenComplete((warning, error) -> runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
                 saving.dismiss();
                 if (error != null) {
-                    Log.e(TAG, "doLogout: Couldn't check for unsaved marks", error);
+                    Log.e(TAG, "doLogout: Couldn't check for unsaved work", error);
                     mLogoutInProgress = false;
                     Toast.makeText(this, R.string.logout_check_failed, Toast.LENGTH_LONG).show();
-                } else if (unsaved.isEmpty()) {
+                } else if (warning == null) {
                     mLogoutInProgress = false;
                     completeLogout();
                 } else {
-                    showUnsavedMarksDialog(unsaved);
+                    showUnsavedWorkDialog(warning);
                 }
             }));
     }
 
-    private void showUnsavedMarksDialog(MarksSync.Unsaved unsaved) {
-        StringBuilder message = new StringBuilder();
-        if (unsaved.marks > 0) {
-            message.append(getResources().getQuantityString(R.plurals.logout_unsaved_marks, unsaved.marks, unsaved.marks));
-        }
-        if (unsaved.removals > 0) {
-            if (message.length() > 0) {
-                message.append("\n\n");
-            }
-            message.append(getResources().getQuantityString(R.plurals.logout_unsent_removals, unsaved.removals, unsaved.removals));
-        }
+    private void showUnsavedWorkDialog(String message) {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.logout_confirm_title)
                 .setMessage(message)

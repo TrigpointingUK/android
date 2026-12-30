@@ -39,9 +39,11 @@
 
     <string name="syncToTUK">Syncing to TUK…</string>
     <string name="syncMarks">Syncing marked trigpoints…</string>
-    <string name="logout_saving_marks">Checking your marked trigpoints are saved…</string>
-    <string name="logout_check_failed">Couldn’t check whether your marked trigpoints are saved. Please try again.</string>
+    <string name="logout_saving_marks">Checking everything is saved…</string>
+    <string name="logout_check_failed">Couldn’t check whether everything is saved. Please try again.</string>
     <string name="logout_confirm_title">Log out?</string>
+    <string name="logout_lost">These will be permanently lost if you log out now:</string>
+    <string name="logout_sync_first">To keep them, cancel and sync first.</string>
     <string name="logout_anyway">Log out anyway</string>
     <string name="clear_cache_title">Clear cache and all app data?</string>
     <string name="clear_cache_confirm">Clear everything</string>

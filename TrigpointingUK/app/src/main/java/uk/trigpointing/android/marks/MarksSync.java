@@ -161,17 +161,14 @@ public final class MarksSync {
     /**
      * Make a last attempt to send any unsaved changes before logging out. Blocks for up to the
      * time given, so call it off the main thread.
-     *
-     * @return what still hasn't been saved
      */
-    public static Unsaved saveBeforeLogout(Context context, long timeoutSeconds) {
+    public static void saveBeforeLogout(Context context, long timeoutSeconds) {
         Context app = context.getApplicationContext();
         DbHelper db = new DbHelper(app);
         db.open();
         try {
-            Unsaved unsaved = Unsaved.count(db);
-            if (unsaved.isEmpty()) {
-                return unsaved;
+            if (Unsaved.count(db).isEmpty()) {
+                return;
             }
             try {
                 EXECUTOR.submit(() -> run(app)).get(timeoutSeconds, TimeUnit.SECONDS);
@@ -180,7 +177,6 @@ public final class MarksSync {
             } catch (ExecutionException | TimeoutException e) {
                 Log.w(TAG, "Couldn't save marks before logout", e);
             }
-            return Unsaved.count(db);
         } finally {
             db.close();
         }

@@ -45,45 +45,23 @@ public final class ClearCacheWarning {
         try {
             Resources res = context.getResources();
             int trigs = (int) DatabaseUtils.queryNumEntries(db.mDb, DbHelper.TRIG_TABLE);
-            int logs = db.countUnsynced();
-            int photos = db.countPhotos();
-            int marks = db.marks().marks().size();
-            MarksSync.Unsaved unsaved = MarksSync.Unsaved.count(db);
-
-            List<String> lost = new ArrayList<>();
-            addCount(lost, res, R.plurals.clear_cache_logs, logs);
-            addCount(lost, res, R.plurals.clear_cache_photos, photos);
-            addCount(lost, res, R.plurals.clear_cache_unsaved_marks, unsaved.marks);
-            addCount(lost, res, R.plurals.clear_cache_unsent_removals, unsaved.removals);
+            int savedMarks = db.marks().marks().size() - MarksSync.Unsaved.count(db).marks;
+            List<String> lost = UnsavedWork.list(res, db);
 
             List<String> restorable = new ArrayList<>();
-            addCount(restorable, res, R.plurals.clear_cache_trigs, trigs);
+            UnsavedWork.addCount(restorable, res, R.plurals.clear_cache_trigs, trigs);
             restorable.add(res.getString(R.string.clear_cache_logged_status));
-            addCount(restorable, res, R.plurals.clear_cache_saved_marks, marks - unsaved.marks);
+            UnsavedWork.addCount(restorable, res, R.plurals.clear_cache_saved_marks, savedMarks);
             restorable.add(res.getString(R.string.clear_cache_files));
 
             StringBuilder message = new StringBuilder();
             if (!lost.isEmpty()) {
-                addSection(message, res.getString(R.string.clear_cache_lost), lost);
+                UnsavedWork.addSection(message, res.getString(R.string.clear_cache_lost), lost);
             }
-            addSection(message, res.getString(R.string.clear_cache_restorable), restorable);
+            UnsavedWork.addSection(message, res.getString(R.string.clear_cache_restorable), restorable);
             return message.append(res.getString(R.string.clear_cache_kept)).toString();
         } finally {
             db.close();
         }
-    }
-
-    private static void addCount(List<String> items, Resources res, int plural, int count) {
-        if (count > 0) {
-            items.add(res.getQuantityString(plural, count, count));
-        }
-    }
-
-    private static void addSection(StringBuilder message, String heading, List<String> items) {
-        message.append(heading).append('\n');
-        for (String item : items) {
-            message.append("• ").append(item).append('\n');
-        }
-        message.append('\n');
     }
 }
