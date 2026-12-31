@@ -169,7 +169,7 @@ public class MarksStoreTest {
 
         MarksStore store = open();
 
-        assertEquals(14, db.mDb.getVersion());
+        assertEquals(16, db.mDb.getVersion());
         assertEquals(ids(101L, 102L), store.marks());
         assertNull(store.ownerId());
         assertFalse(store.isFirstSyncDone());

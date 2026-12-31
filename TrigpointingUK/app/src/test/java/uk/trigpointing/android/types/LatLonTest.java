@@ -247,4 +247,18 @@ public class LatLonTest {
         assertEquals("Whitespace should be ignored", location1.getLon(), location2.getLon(), DELTA);
         assertEquals("Whitespace should be ignored", location1.getLon(), location3.getLon(), DELTA);
     }
+
+    @Test
+    public void testOSGBMetresIncludesDatumShift() {
+        // OSTN15 positions. Leaving out the WGS84 to OSGB36 datum shift gives errors of 60-140m.
+        assertOSGBMetres(52.75544, -2.39165, 373664.3, 317606.8);  // Aston Hill, TP17890
+        assertOSGBMetres(60.62025, -0.86484, 462228, 1193520);     // Fetlar, TP0001
+        assertOSGBMetres(57.83563, -5.76665, 176499, 889126);      // An Cuaidh, TP0002
+    }
+
+    private void assertOSGBMetres(double lat, double lon, double eastings, double northings) {
+        double[] osgb = new LatLon(lat, lon).getOSGBMetres();
+        assertEquals(eastings, osgb[0], 8.0);
+        assertEquals(northings, osgb[1], 8.0);
+    }
 }
