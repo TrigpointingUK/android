@@ -38,6 +38,30 @@ public class ConditionTest {
         assertEquals(R.drawable.c_toppled, Condition.TOPPLED.icon());
     }
 
+    /** The icon_file for each condition in https://api.trigpointing.uk/v1/conditions */
+    @Test
+    public void iconsMatchWebsite() {
+        assertEquals(R.drawable.c_good, Condition.fromCode("G").icon());
+        assertEquals(R.drawable.c_slightlydamaged, Condition.fromCode("S").icon());
+        assertEquals(R.drawable.c_slightlydamaged, Condition.fromCode("C").icon());
+        assertEquals(R.drawable.c_damaged, Condition.fromCode("D").icon());
+        assertEquals(R.drawable.c_toppled, Condition.fromCode("R").icon());
+        assertEquals(R.drawable.c_toppled, Condition.fromCode("T").icon());
+        assertEquals(R.drawable.c_toppled, Condition.fromCode("M").icon());
+        assertEquals(R.drawable.c_unreachablebutvisible, Condition.fromCode("V").icon());
+        assertEquals(R.drawable.c_possiblymissing, Condition.fromCode("Q").icon());
+        assertEquals(R.drawable.c_possiblymissing, Condition.fromCode("N").icon());
+        assertEquals(R.drawable.c_definitelymissing, Condition.fromCode("X").icon());
+        assertEquals(R.drawable.c_unknown, Condition.fromCode("P").icon());
+        assertEquals(R.drawable.c_unknown, Condition.fromCode("U").icon());
+        assertEquals(R.drawable.c_unknown, Condition.fromCode("Z").icon());
+    }
+
+    @Test
+    public void trigTheUserHasNotVisitedHasBlankIcon() {
+        assertEquals(R.drawable.c_nolog, Condition.TRIGNOTLOGGED.icon());
+    }
+
     @Test
     public void testFromCodeValidCodes() {
         assertEquals(Condition.GOOD, Condition.fromCode("G"));
