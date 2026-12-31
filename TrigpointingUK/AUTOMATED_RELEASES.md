@@ -43,8 +43,7 @@ pluginManagement {
         gradlePluginPortal()
     }
     plugins {
-        id 'com.android.application' version '8.12.3'
-        id 'org.jetbrains.kotlin.android' version '2.2.0'
+        id 'com.android.application' version '9.5.3'
         // ... existing plugins ...
         
         // Add this line:
@@ -58,7 +57,6 @@ pluginManagement {
 ```groovy
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
     id 'com.google.gms.google-services'
     id 'com.google.firebase.crashlytics'

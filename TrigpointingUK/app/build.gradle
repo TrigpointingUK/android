@@ -1,6 +1,5 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
     id 'com.google.gms.google-services'
     id 'com.google.firebase.crashlytics'
@@ -64,7 +63,10 @@ android {
         staging {
             initWith debug  // Start with debug config
             
-            // CRITICAL: Make it non-debuggable so R8 actually runs
+            // CRITICAL: Make it non-debuggable so R8 actually runs.
+            // Coverage inherited from debug would make it debuggable again on AGP 9.
+            enableUnitTestCoverage = false
+            enableAndroidTestCoverage = false
             debuggable false
             
             // Use release optimizations
