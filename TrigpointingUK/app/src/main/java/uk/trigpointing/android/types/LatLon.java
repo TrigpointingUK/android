@@ -129,6 +129,11 @@ public class LatLon implements Serializable {
         return mNorthings.longValue();
     }
     
+    /** Returns {eastings, northings} on the British National Grid, to within a few metres. */
+    public double[] getOSGBMetres() {
+        if (mEastings == null) {calcOSGB();}
+        return new double[] {mEastings, mNorthings};
+    }
     
     public Double distanceTo(Double lat, Double lon, UNITS units) {
         Double d;

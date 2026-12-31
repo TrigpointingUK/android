@@ -175,6 +175,7 @@ public class DownloadTrigsActivity extends BaseActivity implements SyncListener 
                                 item.waypoint != null ? item.waypoint : "",
                                 lat,
                                 lon,
+                                item.osgb_gridref,
                                 category,
                                 condition,
                                 Condition.TRIGNOTLOGGED,

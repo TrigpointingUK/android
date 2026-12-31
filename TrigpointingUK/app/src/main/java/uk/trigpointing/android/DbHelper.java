@@ -24,7 +24,7 @@ import uk.trigpointing.android.types.Trig;
 public class DbHelper {
     private static final String TAG                    = "DbHelper";
 
-    private static final int     DATABASE_VERSION     = 13;
+    private static final int     DATABASE_VERSION     = 15;
     private static final String DATABASE_NAME        = "trigpointinguk";
     public  static final String TRIG_TABLE            = "trig";
     public     static final String TRIG_ID                = "_id";
@@ -40,6 +40,7 @@ public class DbHelper {
     public     static final String TRIG_FB                = "fb";
     public     static final String TRIG_CATEGORY_NAME    = "category_name";
     public     static final String TRIG_TYPE_NAME        = "type_name";
+    public     static final String TRIG_GRIDREF          = "osgb_gridref";
     public  static final String LOG_TABLE            = "log";
     public     static final String LOG_ID                = "_id";
     public     static final String LOG_YEAR            = "year";
@@ -87,7 +88,8 @@ public class DbHelper {
         + TRIG_HISTORIC  + " char(1) not null, " 
         + TRIG_FB         + " text, "
         + TRIG_CATEGORY_NAME + " text, "
-        + TRIG_TYPE_NAME + " text"
+        + TRIG_TYPE_NAME + " text, "
+        + TRIG_GRIDREF + " text"
         + ");";
 
     private static final String LOG_CREATE = "create table " + LOG_TABLE + "("
@@ -244,7 +246,7 @@ public class DbHelper {
      * @return rowId or -1 if failed
      */
     public long createTrig(long id, String name, String waypoint, Double lat, Double lon, 
-                          Trig.Physical type, Condition condition, Condition logged, 
+                          String gridref, Trig.Physical type, Condition condition, Condition logged, 
                           Trig.Current current, Trig.Historic historic, 
                           String categoryName, String typeName, String fbNumber) {
         ContentValues initialValues = new ContentValues();
@@ -261,6 +263,7 @@ public class DbHelper {
         initialValues.put(TRIG_FB            , fbNumber != null ? fbNumber : "");
         initialValues.put(TRIG_CATEGORY_NAME, categoryName);
         initialValues.put(TRIG_TYPE_NAME    , typeName);
+        initialValues.put(TRIG_GRIDREF        , gridref);
         return mDb.insert(TRIG_TABLE, null, initialValues);
     }
 
@@ -272,7 +275,7 @@ public class DbHelper {
     public long createTrig(long id, String name, String waypoint, Double lat, Double lon, 
                           Trig.Physical type, Condition condition, Condition logged, 
                           Trig.Current current, Trig.Historic historic, String fb) {
-        return createTrig(id, name, waypoint, lat, lon, type, condition, logged, 
+        return createTrig(id, name, waypoint, lat, lon, null, type, condition, logged, 
                          current, historic, type.toString(), type.toString(), fb);
     }
 
@@ -528,7 +531,8 @@ public class DbHelper {
                 TRIG_HISTORIC, 
                 TRIG_FB,
                 TRIG_CATEGORY_NAME,
-                TRIG_TYPE_NAME}, 
+                TRIG_TYPE_NAME,
+                TRIG_GRIDREF}, 
                 TRIG_ID + "="+id, 
                 null, null, null, null);
     }

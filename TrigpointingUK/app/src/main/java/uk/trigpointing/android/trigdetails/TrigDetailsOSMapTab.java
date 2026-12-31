@@ -36,6 +36,7 @@ import android.widget.Toast;
 import uk.trigpointing.android.DbHelper;
 import uk.trigpointing.android.R;
 import uk.trigpointing.android.common.DisplayBitmapActivity;
+import uk.trigpointing.android.types.LatLon;
 
 public class TrigDetailsOSMapTab extends BaseTabActivity {
     private static final String TAG = "TrigDetailsOSMapTab";
@@ -206,12 +207,18 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 // Check if cached file already exists
-                String fileName = String.format(Locale.US, "trig_%d_%s_z%d.png", trigId, config.name, zoom);
+                String baseName = String.format(Locale.US, "trig_%d_%s_z%d", trigId, config.name, zoom);
+                // National Grid images cached without the _v2 suffix are centred about 100m off
+                String fileName = baseName + (config.is27700 ? "_v2.png" : ".png");
                 File cacheDir = new File(getCacheDir(), "map_images");
                 if (!cacheDir.exists()) {
                     cacheDir.mkdirs();
                 }
                 File cachedFile = new File(cacheDir, fileName);
+                if (config.is27700) {
+                    // noinspection ResultOfMethodCallIgnored
+                    new File(cacheDir, baseName + ".png").delete();
+                }
                 
                 if (cachedFile.exists()) {
                     Log.d(TAG, "Using cached image: " + fileName);
@@ -376,8 +383,8 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
     private static final double OSGB_BOUNDS_MAX_Y = 1376256.0;
     
     private int lonToTileX27700(double lat, double lon, int zoom) {
-        // Convert WGS84 lon/lat to OSGB36 easting/northing (simplified transformation)
-        double[] osgb = wgs84ToOsgb36(lat, lon);
+        // Convert WGS84 lon/lat to OSGB36 easting/northing
+        double[] osgb = new LatLon(lat, lon).getOSGBMetres();
         double easting = osgb[0];
         
         // Use OSGB tile coordinate system
@@ -390,7 +397,7 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
     
     private int latToTileY27700(double lat, double lon, int zoom) {
         // Convert WGS84 lon/lat to OSGB36 easting/northing
-        double[] osgb = wgs84ToOsgb36(lat, lon);
+        double[] osgb = new LatLon(lat, lon).getOSGBMetres();
         double northing = osgb[1];
         
         // Use OSGB tile coordinate system  
@@ -402,7 +409,7 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
     }
     
     private double lonToPixelX27700(double lat, double lon, int zoom) {
-        double[] osgb = wgs84ToOsgb36(lat, lon);
+        double[] osgb = new LatLon(lat, lon).getOSGBMetres();
         double easting = osgb[0];
         
         if (zoom >= OSGB_RESOLUTIONS.length) zoom = OSGB_RESOLUTIONS.length - 1;
@@ -412,71 +419,13 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
     }
     
     private double latToPixelY27700(double lat, double lon, int zoom) {
-        double[] osgb = wgs84ToOsgb36(lat, lon);
+        double[] osgb = new LatLon(lat, lon).getOSGBMetres();
         double northing = osgb[1];
         
         if (zoom >= OSGB_RESOLUTIONS.length) zoom = OSGB_RESOLUTIONS.length - 1;
         double resolution = OSGB_RESOLUTIONS[zoom];
         
         return (OSGB_ORIGIN_Y - northing) / resolution;
-    }
-    
-    // Simplified WGS84 to OSGB36 transformation (approximate for UK)
-    // Returns [easting, northing] in metres
-    private double[] wgs84ToOsgb36(double lat, double lon) {
-        // This is a simplified transformation suitable for the UK area
-        // For production use, you'd want a proper coordinate transformation library
-        
-        // Approximate transformation parameters for UK
-        double a = 6377563.396;      // OSGB36 semi-major axis
-        double b = 6356256.909;      // OSGB36 semi-minor axis
-        double f0 = 0.9996012717;    // Scale factor on central meridian
-        double lat0 = Math.toRadians(49);     // Latitude of true origin
-        double lon0 = Math.toRadians(-2);     // Longitude of true origin
-        double N0 = -100000;         // Northing of true origin
-        double E0 = 400000;          // Easting of true origin
-        
-        double latRad = Math.toRadians(lat);
-        double lonRad = Math.toRadians(lon);
-        
-        double e2 = 1 - (b * b) / (a * a);
-        double n = (a - b) / (a + b);
-        double n2 = n * n;
-        double n3 = n * n * n;
-        
-        double cosLat = Math.cos(latRad);
-        double sinLat = Math.sin(latRad);
-        double tanLat = Math.tan(latRad);
-        
-        double nu = a * f0 / Math.sqrt(1 - e2 * sinLat * sinLat);
-        double rho = a * f0 * (1 - e2) / Math.pow(1 - e2 * sinLat * sinLat, 1.5);
-        double eta2 = nu / rho - 1;
-        
-        double dLon = lonRad - lon0;
-        double dLon2 = dLon * dLon;
-        double dLon3 = dLon2 * dLon;
-        double dLon4 = dLon3 * dLon;
-        double dLon5 = dLon4 * dLon;
-        double dLon6 = dLon5 * dLon;
-        
-        double M = b * f0 * ((1 + n + (5/4) * n2 + (5/4) * n3) * (latRad - lat0)
-            - (3 * n + 3 * n2 + (21/8) * n3) * Math.sin(latRad - lat0) * Math.cos(latRad + lat0)
-            + ((15/8) * n2 + (15/8) * n3) * Math.sin(2 * (latRad - lat0)) * Math.cos(2 * (latRad + lat0))
-            - (35/24) * n3 * Math.sin(3 * (latRad - lat0)) * Math.cos(3 * (latRad + lat0)));
-        
-        double I = M + N0;
-        double II = (nu / 2) * sinLat * cosLat;
-        double III = (nu / 24) * sinLat * Math.pow(cosLat, 3) * (5 - tanLat * tanLat + 9 * eta2);
-        double IIIA = (nu / 720) * sinLat * Math.pow(cosLat, 5) * (61 - 58 * tanLat * tanLat + Math.pow(tanLat, 4));
-        
-        double IV = nu * cosLat;
-        double V = (nu / 6) * Math.pow(cosLat, 3) * (nu / rho - tanLat * tanLat);
-        double VI = (nu / 120) * Math.pow(cosLat, 5) * (5 - 18 * tanLat * tanLat + Math.pow(tanLat, 4) + 14 * eta2 - 58 * tanLat * tanLat * eta2);
-        
-        double northing = I + II * dLon2 + III * dLon4 + IIIA * dLon6;
-        double easting = E0 + IV * dLon + V * dLon3 + VI * dLon5;
-        
-        return new double[]{easting, northing};
     }
     
     /**
