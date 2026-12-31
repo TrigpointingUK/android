@@ -1,7 +1,6 @@
 package uk.trigpointing.android.trigdetails;
 
 import uk.trigpointing.android.common.BaseTabActivity;
-import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -308,17 +307,6 @@ public class TrigDetailsInfoTab extends BaseTabActivity {
         
     }
 
-    protected Dialog onCreateDialog(int id) {
-        Dialog dialog;
-        switch(id) {
-
-        default:
-            dialog = null;
-        }
-        return dialog;
-    }
-    
-    
     @Override
     protected void onDestroy() {
         if (mDb != null) {

@@ -11,7 +11,6 @@
     <!-- Suppress UseKtx warnings for APIs that don't have KTX extensions in current version -->
     <issue id="UseKtx">
         <ignore path="src/main/java/uk/trigpointing/android/mapping/DownloadMapsActivity.kt" />
-        <ignore path="src/main/java/uk/trigpointing/android/logging/PhotosRepository.kt" />
     </issue>
     
     <!-- Suppress MergeRootFrame warnings for activity root layouts that cannot use merge tags -->

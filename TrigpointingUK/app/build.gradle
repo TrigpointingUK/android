@@ -45,8 +45,8 @@ android {
         debug {
             applicationIdSuffix ".debug"
             versionNameSuffix "-debug"
-            enableUnitTestCoverage true
-            enableAndroidTestCoverage true
+            enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
             
             // Debug build uses trigpointing.me domain
             buildConfigField "String", "TRIG_API_BASE", "\"https://api.trigpointing.me\""
@@ -71,7 +71,7 @@ android {
             
             // Use release optimizations
             minifyEnabled true
-            shrinkResources true
+            shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             
             // But keep debug signing (automatic)
@@ -79,8 +79,8 @@ android {
             
             // Disable Crashlytics uploads for staging (local testing only)
             firebaseCrashlytics {
-                mappingFileUploadEnabled false
-                nativeSymbolUploadEnabled false
+                mappingFileUploadEnabled = false
+                nativeSymbolUploadEnabled = false
             }
             
             // You can choose which API to use
@@ -94,7 +94,7 @@ android {
 
         release {
             minifyEnabled true
-            shrinkResources true
+            shrinkResources = true
             
             // Production build uses trigpointing.uk domain
             buildConfigField "String", "TRIG_API_BASE", "\"https://api.trigpointing.uk\""
@@ -103,13 +103,13 @@ android {
             
             // Generate native debug symbols for Play Console
             ndk {
-                debugSymbolLevel 'FULL'  // Changed from SYMBOL_TABLE for better crash reports
+                debugSymbolLevel = 'FULL'  // Changed from SYMBOL_TABLE for better crash reports
             }
             
             // Crashlytics config
             firebaseCrashlytics {
-                mappingFileUploadEnabled true
-                nativeSymbolUploadEnabled true
+                mappingFileUploadEnabled = true
+                nativeSymbolUploadEnabled = true
             }
         }
     }
@@ -156,7 +156,7 @@ android {
         buildConfig = true
     }
     // Compose compiler plugin is added via Kotlin 2.0+; no manual extensionVersion needed
-    packagingOptions {
+    packaging {
         resources {
             excludes += [
                     '/META-INF/{AL2.0,LGPL2.1}',
@@ -200,12 +200,12 @@ tasks.register('jacocoTestReport', JacocoReport) {
         '**/generated/**/*.*'
     ]
     
-    def javaDebugTree = fileTree(dir: "${buildDir}/intermediates/javac/debug/compileDebugJavaWithJavac/classes", excludes: fileFilter)
-    def kotlinDebugTree = fileTree(dir: "${buildDir}/tmp/kotlin-classes/debug", excludes: fileFilter)
+    def javaDebugTree = fileTree(dir: "${layout.buildDirectory.get().asFile}/intermediates/javac/debug/compileDebugJavaWithJavac/classes", excludes: fileFilter)
+    def kotlinDebugTree = fileTree(dir: "${layout.buildDirectory.get().asFile}/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes", excludes: fileFilter)
     
     classDirectories.setFrom(files([javaDebugTree, kotlinDebugTree]))
     sourceDirectories.setFrom(files(['src/main/java', 'src/main/kotlin']))
-    executionData.setFrom(fileTree(dir: buildDir, includes: ['outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec']))
+    executionData.setFrom(fileTree(dir: layout.buildDirectory.get().asFile, includes: ['outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec']))
 }
 
 dependencies {
