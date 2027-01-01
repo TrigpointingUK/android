@@ -60,7 +60,7 @@ plugins {
     id 'com.google.gms.google-services'
     id 'com.google.firebase.crashlytics'
     id 'com.google.firebase.firebase-perf' apply false
-    id 'com.mikepenz.aboutlibraries.plugin'
+    id 'com.mikepenz.aboutlibraries.plugin.android'
     id 'jacoco'
     
     // Add this line:
