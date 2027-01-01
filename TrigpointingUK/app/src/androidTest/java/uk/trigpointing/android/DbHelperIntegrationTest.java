@@ -69,7 +69,7 @@ public class DbHelperIntegrationTest {
         double lat = 54.5270;
         double lon = -3.0165;
         
-        long result = dbHelper.createTrig(
+        long result = TestUtils.createTrig(dbHelper,
             trigId, name, waypoint, lat, lon,
             Trig.Physical.PILLAR, 
             Condition.GOOD, 
@@ -99,7 +99,7 @@ public class DbHelperIntegrationTest {
     public void testUpdateTrigLog() {
         // Create test trigpoint
         long trigId = 1002;
-        dbHelper.createTrig(
+        TestUtils.createTrig(dbHelper,
             trigId, "Test Trig", "TEST001", 54.0, -3.0,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null
@@ -125,7 +125,7 @@ public class DbHelperIntegrationTest {
         assertFalse("Table should be empty initially", dbHelper.isTrigTablePopulated());
         
         // Add a trigpoint
-        dbHelper.createTrig(
+        TestUtils.createTrig(dbHelper,
             1003, "Test Trig", "TEST001", 54.0, -3.0,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null
@@ -138,19 +138,19 @@ public class DbHelperIntegrationTest {
     @Test
     public void testCountingMethods() {
         // Add test trigpoints of different types
-        dbHelper.createTrig(1011, "Pillar 1", "P001", 54.0, -3.0,
+        TestUtils.createTrig(dbHelper, 1011, "Pillar 1", "P001", 54.0, -3.0,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.GOOD,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
             
-        dbHelper.createTrig(1012, "Pillar 2", "P002", 54.1, -3.1,
+        TestUtils.createTrig(dbHelper, 1012, "Pillar 2", "P002", 54.1, -3.1,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.GOOD,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
             
-        dbHelper.createTrig(1013, "FBM 1", "F001", 54.2, -3.2,
+        TestUtils.createTrig(dbHelper, 1013, "FBM 1", "F001", 54.2, -3.2,
             Trig.Physical.FBM, Condition.GOOD, Condition.GOOD,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
             
-        dbHelper.createTrig(1014, "Intersected 1", "I001", 54.3, -3.3,
+        TestUtils.createTrig(dbHelper, 1014, "Intersected 1", "I001", 54.3, -3.3,
             Trig.Physical.INTERSECTED, Condition.GOOD, Condition.GOOD,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
         
@@ -196,7 +196,7 @@ public class DbHelperIntegrationTest {
     public void testPhotoOperations() {
         // Create a trigpoint first
         long trigId = 3001;
-        dbHelper.createTrig(
+        TestUtils.createTrig(dbHelper,
             trigId, "Photo Test Trig", "PT001", 54.0, -3.0,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null
@@ -249,11 +249,11 @@ public class DbHelperIntegrationTest {
     @Test
     public void testFetchTrigListWithLocation() {
         // Create test trigpoints at different distances
-        dbHelper.createTrig(5001, "Near Trig", "N001", 54.5270, -3.0165,
+        TestUtils.createTrig(dbHelper, 5001, "Near Trig", "N001", 54.5270, -3.0165,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
             
-        dbHelper.createTrig(5002, "Far Trig", "F001", 55.0, -4.0,
+        TestUtils.createTrig(dbHelper, 5002, "Far Trig", "F001", 55.0, -4.0,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
         
@@ -284,11 +284,11 @@ public class DbHelperIntegrationTest {
         editor.apply();
         
         // Create trigpoints inside and outside bounding box
-        dbHelper.createTrig(6001, "Inside Trig", "I001", 54.5, -3.0,
+        TestUtils.createTrig(dbHelper, 6001, "Inside Trig", "I001", 54.5, -3.0,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
             
-        dbHelper.createTrig(6002, "Outside Trig", "O001", 55.5, -4.5,
+        TestUtils.createTrig(dbHelper, 6002, "Outside Trig", "O001", 55.5, -4.5,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
         
@@ -310,7 +310,7 @@ public class DbHelperIntegrationTest {
     public void testClearUserLogs() {
         // Create test data
         long trigId = 7001;
-        dbHelper.createTrig(trigId, "Test Trig", "T001", 54.0, -3.0,
+        TestUtils.createTrig(dbHelper, trigId, "Test Trig", "T001", 54.0, -3.0,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.GOOD,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
             
@@ -349,7 +349,7 @@ public class DbHelperIntegrationTest {
         // This should work as one unit
         dbHelper.mDb.beginTransaction();
         try {
-            dbHelper.createTrig(trigId, "Transaction Test", "T001", 54.0, -3.0,
+            TestUtils.createTrig(dbHelper, trigId, "Transaction Test", "T001", 54.0, -3.0,
                 Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
                 Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
                 
@@ -380,20 +380,20 @@ public class DbHelperIntegrationTest {
         editor.apply();
         
         // Create multiple trigpoints inside the bounding box
-        dbHelper.createTrig(9001, "Inside Trig 1", "I001", 54.5, -3.0,
+        TestUtils.createTrig(dbHelper, 9001, "Inside Trig 1", "I001", 54.5, -3.0,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
             
-        dbHelper.createTrig(9002, "Inside Trig 2", "I002", 54.6, -3.1,
+        TestUtils.createTrig(dbHelper, 9002, "Inside Trig 2", "I002", 54.6, -3.1,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
             
-        dbHelper.createTrig(9003, "Inside Trig 3", "I003", 54.4, -2.9,
+        TestUtils.createTrig(dbHelper, 9003, "Inside Trig 3", "I003", 54.4, -2.9,
             Trig.Physical.FBM, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
             
         // Create trigpoint outside the bounding box
-        dbHelper.createTrig(9004, "Outside Trig", "O001", 55.5, -4.5,
+        TestUtils.createTrig(dbHelper, 9004, "Outside Trig", "O001", 55.5, -4.5,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
         
@@ -413,7 +413,7 @@ public class DbHelperIntegrationTest {
         editor.apply();
         
         // Create trigpoint outside the test bounding box
-        dbHelper.createTrig(9101, "Outside", "O001", 55.5, -4.5,
+        TestUtils.createTrig(dbHelper, 9101, "Outside", "O001", 55.5, -4.5,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
         
@@ -437,15 +437,15 @@ public class DbHelperIntegrationTest {
         double lat2 = 54.6, lon2 = -3.1;
         double lat3 = 54.4, lon3 = -2.9;
         
-        dbHelper.createTrig(9201, "Coord Test 1", "C001", lat1, lon1,
+        TestUtils.createTrig(dbHelper, 9201, "Coord Test 1", "C001", lat1, lon1,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
             
-        dbHelper.createTrig(9202, "Coord Test 2", "C002", lat2, lon2,
+        TestUtils.createTrig(dbHelper, 9202, "Coord Test 2", "C002", lat2, lon2,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
             
-        dbHelper.createTrig(9203, "Coord Test 3", "C003", lat3, lon3,
+        TestUtils.createTrig(dbHelper, 9203, "Coord Test 3", "C003", lat3, lon3,
             Trig.Physical.FBM, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
         
@@ -486,7 +486,7 @@ public class DbHelperIntegrationTest {
         
         // Create more trigpoints than the mapcount limit
         for (int i = 0; i < 5; i++) {
-            dbHelper.createTrig(9300 + i, "Trig " + i, "T" + i, 54.5 + (i * 0.01), -3.0,
+            TestUtils.createTrig(dbHelper, 9300 + i, "Trig " + i, "T" + i, 54.5 + (i * 0.01), -3.0,
                 Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
                 Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
         }

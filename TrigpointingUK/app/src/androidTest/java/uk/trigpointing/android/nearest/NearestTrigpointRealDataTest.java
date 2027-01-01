@@ -15,6 +15,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import uk.trigpointing.android.DbHelper;
+import uk.trigpointing.android.TestUtils;
 import uk.trigpointing.android.filter.Filter;
 import uk.trigpointing.android.types.Condition;
 import uk.trigpointing.android.types.Trig;
@@ -81,7 +82,7 @@ public class NearestTrigpointRealDataTest {
     private void seedTestData() {
         // TP5169 - Cambridge Pilgrim (Pillar) - This should be nearest for "Pillars Only"
         // Real coordinates from OS data
-        dbHelper.createTrig(
+        TestUtils.createTrig(dbHelper,
             5169,
             "Cambridge Pilgrim",
             "TP5169",
@@ -97,7 +98,7 @@ public class NearestTrigpointRealDataTest {
         
         // TP0549 - Cambridge Observatory (FBM) - This should be nearest for "FBM Only" 
         // Real coordinates from OS data
-        dbHelper.createTrig(
+        TestUtils.createTrig(dbHelper,
             549,
             "Cambridge Observatory",
             "TP0549", 
@@ -112,7 +113,7 @@ public class NearestTrigpointRealDataTest {
         );
         
         // Add additional Pillars at varying distances for realistic testing
-        dbHelper.createTrig(
+        TestUtils.createTrig(dbHelper,
             1001,
             "Madingley Hill",
             "TP1001",
@@ -126,7 +127,7 @@ public class NearestTrigpointRealDataTest {
             "Pillar on Madingley Hill"
         );
         
-        dbHelper.createTrig(
+        TestUtils.createTrig(dbHelper,
             1002,
             "Great Shelford",
             "TP1002",
@@ -141,7 +142,7 @@ public class NearestTrigpointRealDataTest {
         );
         
         // Add additional FBMs at varying distances
-        dbHelper.createTrig(
+        TestUtils.createTrig(dbHelper,
             2001,
             "Cambridge Castle Mound",
             "TP2001",
@@ -155,7 +156,7 @@ public class NearestTrigpointRealDataTest {
             "FBM on historic castle mound"
         );
         
-        dbHelper.createTrig(
+        TestUtils.createTrig(dbHelper,
             2002,
             "Grantchester",
             "TP2002",
@@ -170,7 +171,7 @@ public class NearestTrigpointRealDataTest {
         );
         
         // Add some Passive trigpoints (should not appear in Pillars Only or FBM Only filters)
-        dbHelper.createTrig(
+        TestUtils.createTrig(dbHelper,
             3001,
             "Cambridge Bolt",
             "TP3001",
@@ -185,7 +186,7 @@ public class NearestTrigpointRealDataTest {
         );
         
         // Add some Intersected stations
-        dbHelper.createTrig(
+        TestUtils.createTrig(dbHelper,
             4001,
             "Cambridge Intersected",
             "TP4001",

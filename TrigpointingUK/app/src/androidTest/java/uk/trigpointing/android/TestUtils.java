@@ -16,10 +16,20 @@ import uk.trigpointing.android.types.Trig;
 public class TestUtils {
 
     /**
+     * Creates a trigpoint with no grid ref, and its type standing in for the category and type names
+     */
+    public static long createTrig(DbHelper dbHelper, long id, String name, String waypoint, Double lat, Double lon,
+                                  Trig.Physical type, Condition condition, Condition logged,
+                                  Trig.Current current, Trig.Historic historic, String fb) {
+        return dbHelper.createTrig(id, name, waypoint, lat, lon, null, type, condition, logged,
+                current, historic, type.toString(), type.toString(), fb);
+    }
+
+    /**
      * Creates a test trigpoint with default values for testing
      */
     public static long createTestTrig(DbHelper dbHelper, long id, String name) {
-        return dbHelper.createTrig(
+        return createTrig(dbHelper,
             id, name, "TEST" + id, 54.5270, -3.0165,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, "Test FB content"
@@ -30,7 +40,7 @@ public class TestUtils {
      * Creates a test trigpoint with custom coordinates
      */
     public static long createTestTrigAt(DbHelper dbHelper, long id, String name, double lat, double lon) {
-        return dbHelper.createTrig(
+        return createTrig(dbHelper,
             id, name, "TEST" + id, lat, lon,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.TRIGNOTLOGGED,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null
@@ -104,26 +114,26 @@ public class TestUtils {
      */
     public static void createTestTrigpointTypes(DbHelper dbHelper) {
         // Pillars
-        dbHelper.createTrig(2001, "Pillar 1", "P001", 54.0, -3.0,
+        createTrig(dbHelper, 2001, "Pillar 1", "P001", 54.0, -3.0,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.GOOD,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
         
-        dbHelper.createTrig(2002, "Pillar 2", "P002", 54.1, -3.1,
+        createTrig(dbHelper, 2002, "Pillar 2", "P002", 54.1, -3.1,
             Trig.Physical.PILLAR, Condition.GOOD, Condition.GOOD,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
 
         // FBMs
-        dbHelper.createTrig(2003, "FBM 1", "F001", 54.2, -3.2,
+        createTrig(dbHelper, 2003, "FBM 1", "F001", 54.2, -3.2,
             Trig.Physical.FBM, Condition.GOOD, Condition.GOOD,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
 
         // Intersected
-        dbHelper.createTrig(2004, "Intersected 1", "I001", 54.3, -3.3,
+        createTrig(dbHelper, 2004, "Intersected 1", "I001", 54.3, -3.3,
             Trig.Physical.INTERSECTED, Condition.GOOD, Condition.GOOD,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
 
         // Passive (other type)
-        dbHelper.createTrig(2005, "Passive 1", "PA001", 54.4, -3.4,
+        createTrig(dbHelper, 2005, "Passive 1", "PA001", 54.4, -3.4,
             Trig.Physical.ACTIVE, Condition.GOOD, Condition.GOOD,
             Trig.Current.ACTIVE, Trig.Historic.PRIMARY, null);
     }

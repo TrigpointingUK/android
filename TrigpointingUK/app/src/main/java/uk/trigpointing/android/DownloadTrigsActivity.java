@@ -6,7 +6,6 @@ import uk.trigpointing.android.BuildConfig;
 import uk.trigpointing.android.common.BaseActivity;
 
 import android.annotation.SuppressLint;
-import android.content.pm.PackageManager.NameNotFoundException;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -38,7 +37,6 @@ public class DownloadTrigsActivity extends BaseActivity implements SyncListener 
     private ProgressBar     mProgress;
     private Integer         mDownloadCount = 0;
     private static int         mProgressMax = 10000; // value unimportant
-    private int             mAppVersion;
     private Handler         mainHandler;
     // Retry/backoff state
     private int             retryDelaySeconds = 5; // initial delay for exponential backoff
@@ -60,12 +58,6 @@ public class DownloadTrigsActivity extends BaseActivity implements SyncListener 
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
         
-        try {
-            mAppVersion = this.getPackageManager().getPackageInfo(this.getPackageName(), 0).versionCode;
-        } catch (NameNotFoundException e) {
-            Log.e(TAG,"Couldn't get versionCode!");
-            mAppVersion = 99999;
-        }        
         
         mStatus = findViewById(R.id.downloadStatus);
         mStatus.setText("Starting download...");

@@ -272,18 +272,6 @@ public class DbHelper {
     }
 
     /**
-     * Legacy createTrig method for backward compatibility with tests.
-     * @deprecated Use the new createTrig method with categoryName, typeName, and fbNumber parameters.
-     */
-    @Deprecated
-    public long createTrig(long id, String name, String waypoint, Double lat, Double lon, 
-                          Trig.Physical type, Condition condition, Condition logged, 
-                          Trig.Current current, Trig.Historic historic, String fb) {
-        return createTrig(id, name, waypoint, lat, lon, null, type, condition, logged, 
-                         current, historic, type.toString(), type.toString(), fb);
-    }
-
-    /**
      * Update Trig Log
      * 
      * @return true if updated, false otherwise

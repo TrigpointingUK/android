@@ -8,7 +8,6 @@ import org.json.JSONObject;
 import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager.NameNotFoundException;
 import android.database.Cursor;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -99,7 +98,6 @@ public class SyncTask implements ProgressListener {
     private AuthPreferences     mAuthPreferences;
     
     private static boolean         mLock = false;
-    private int                 mAppVersion;
     private int                 mMax;        // Maximum count of things being synced, for progress bar
     private String                mErrorMessage;
     
@@ -126,12 +124,6 @@ public class SyncTask implements ProgressListener {
         this.mSyncListener = listener;
         this.mApiClient = new TrigApiClient(pCtx);
         this.mAuthPreferences = new AuthPreferences(pCtx);
-        try {
-            mAppVersion = mCtx.getPackageManager().getPackageInfo(mCtx.getPackageName(), 0).versionCode;
-        } catch (NameNotFoundException e) {
-            Log.e(TAG,"Couldn't get versionCode!");
-            mAppVersion = 99999;
-        }
     }
     
     public void detach() {

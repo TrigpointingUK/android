@@ -12,7 +12,6 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.location.Location;
-import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Handler;
@@ -22,6 +21,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import androidx.core.location.LocationListenerCompat;
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
 import android.util.Log;
@@ -61,7 +61,7 @@ public class NearestActivity extends BaseActivity implements SensorEventListener
     static int                         mUpdateCount = 0;
     static int                         mLocationCount = 0;
     private boolean                 mTaskRunning = false;
-    private LocationListener         mLocationListener;
+    private LocationListenerCompat   mLocationListener;
     private LocationManager         mLocationManager;
     TextView                        mStrLocation;
     TextView                        mStrFilter;
@@ -170,7 +170,7 @@ public class NearestActivity extends BaseActivity implements SensorEventListener
         rotationVector = mSensorManager != null ? mSensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) : null;
         
         // Define a listener that responds to location updates (init early so it's never null)
-        mLocationListener = new LocationListener() {
+        mLocationListener = new LocationListenerCompat() {
             public void onLocationChanged(@NonNull Location location) {
                 mLocationCount++;
                 updateLocationHeader("listener");
@@ -179,7 +179,6 @@ public class NearestActivity extends BaseActivity implements SensorEventListener
                     refreshList();
                 }
             }
-            public void onStatusChanged(String provider, int status, Bundle extras) {}
             public void onProviderEnabled(@NonNull String provider) {}
             public void onProviderDisabled(@NonNull String provider) {}
         };

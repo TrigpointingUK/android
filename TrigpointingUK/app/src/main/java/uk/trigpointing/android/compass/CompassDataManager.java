@@ -19,6 +19,7 @@ import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.Priority;
 
 import java.util.Locale;
 
@@ -57,7 +58,7 @@ public class CompassDataManager implements SensorEventListener {
         sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
         rotationVector = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(context);
-        vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+        vibrator = context.getSystemService(Vibrator.class);
     }
     
     public void setTarget(double lat, double lon) {
@@ -85,7 +86,7 @@ public class CompassDataManager implements SensorEventListener {
         }
         
         LocationRequest req = new LocationRequest.Builder(1000L)
-                .setPriority(LocationRequest.PRIORITY_HIGH_ACCURACY)
+                .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
                 .setMinUpdateIntervalMillis(500L)
                 .build();
         fusedLocationClient.requestLocationUpdates(req, locationCallback, null);

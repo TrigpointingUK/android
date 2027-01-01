@@ -19,13 +19,14 @@ import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.CaptureResult;
 import android.hardware.camera2.CameraMetadata;
+import android.hardware.camera2.params.OutputConfiguration;
+import android.hardware.camera2.params.SessionConfiguration;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.location.Location;
-import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -52,10 +53,12 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.location.LocationListenerCompat;
 import androidx.preference.PreferenceManager;
 import android.content.SharedPreferences;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -73,7 +76,7 @@ import uk.trigpointing.android.trigdetails.TrigDetailsActivity;
  * This approach prioritizes magnetic compass bearings over visual tracking
  * and works even when the camera is covered.
  */
-public class SensorARActivity extends BaseActivity implements SensorEventListener, LocationListener {
+public class SensorARActivity extends BaseActivity implements SensorEventListener, LocationListenerCompat {
     
     private static final String TAG = "SensorARActivity";
     private static final int CAMERA_PERMISSION_REQUEST = 1001;
@@ -520,7 +523,7 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
         // Enable lens distortion correction if supported to avoid fisheye warping on ultra-wide
         enableDistortionCorrection(previewRequestBuilder, cc);
 
-        cameraDevice.createCaptureSession(java.util.Arrays.asList(surface), new CameraCaptureSession.StateCallback() {
+        startCaptureSession(surface, new CameraCaptureSession.StateCallback() {
             @Override
             public void onConfigured(@NonNull CameraCaptureSession session) {
                 // Session configuration is async; this callback can arrive after a newer session has been requested.
@@ -576,7 +579,28 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
                     captureSession = null;
                 }
             }
-        }, cameraHandler);
+        });
+    }
+
+    private void startCaptureSession(Surface surface, CameraCaptureSession.StateCallback callback)
+            throws CameraAccessException {
+        if (Build.VERSION.SDK_INT >= 28) {
+            final Handler handler = cameraHandler;
+            if (handler == null) return; // The camera is being closed
+            cameraDevice.createCaptureSession(new SessionConfiguration(
+                    SessionConfiguration.SESSION_REGULAR,
+                    Collections.singletonList(new OutputConfiguration(surface)),
+                    handler::post,
+                    callback));
+        } else {
+            startCaptureSessionApi27(surface, callback);
+        }
+    }
+
+    @SuppressWarnings("deprecation") // SessionConfiguration needs API 28
+    private void startCaptureSessionApi27(Surface surface, CameraCaptureSession.StateCallback callback)
+            throws CameraAccessException {
+        cameraDevice.createCaptureSession(Collections.singletonList(surface), callback, cameraHandler);
     }
 
     private void applyWidestZoomIfAvailable(CaptureRequest.Builder builder, CameraCharacteristics cc) {
@@ -841,9 +865,6 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
     @Override
     public void onProviderDisabled(String provider) {}
     
-    @Override
-    public void onStatusChanged(String provider, int status, Bundle extras) {}
-    
     private void loadNearbyTrigpoints() {
         if (currentLocation == null || dbHelper == null || isDestroyed) {
             return;
@@ -1081,7 +1102,7 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
             }
             // Determine the sensor orientation and current display rotation to map FOV to screen axes
             Integer sensorOrientation = activeCharacteristics.get(CameraCharacteristics.SENSOR_ORIENTATION);
-            int displayRotation = getWindowManager().getDefaultDisplay().getRotation();
+            int displayRotation = ContextCompat.getDisplayOrDefault(this).getRotation();
             int rotationDeg;
             switch (displayRotation) {
                 case android.view.Surface.ROTATION_90: rotationDeg = 90; break;

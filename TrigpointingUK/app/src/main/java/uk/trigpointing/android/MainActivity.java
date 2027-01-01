@@ -990,7 +990,7 @@ public class MainActivity extends BaseActivity implements SyncListener {
                 mIntersectedCount.setText("");
                 mUnsyncedCount.setText("");
                 mPhotosCount.setText("");
-                                mSyncBtn.setTextColor(ContextCompat.getColor(this, android.R.color.primary_text_light));
+                mSyncBtn.setTextColor(ContextCompat.getColor(this, android.R.color.black));
             } catch (NotFoundException e) {
                 Log.e(TAG, "populateCounts: Error setting loading state", e);
                 e.printStackTrace();

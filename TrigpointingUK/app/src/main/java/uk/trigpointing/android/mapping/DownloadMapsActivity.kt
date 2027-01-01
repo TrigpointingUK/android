@@ -85,7 +85,7 @@ class DownloadMapsActivity : BaseActivity() {
                 val response = client.newCall(request).execute()
 
                 if (response.isSuccessful) {
-                    val yamlString = response.body?.string()
+                    val yamlString = response.body.string()
                     val mapper = ObjectMapper(YAMLFactory())
                     val list = mapper.readValue(yamlString, MapDownload.MapDownloadsList::class.java)
                     withContext(Dispatchers.Main) {
@@ -178,7 +178,7 @@ class DownloadMapsActivity : BaseActivity() {
                             }
                             
                             TarArchiveInputStream(archiveInputStream).use { tarInput ->
-                                var entry = tarInput.nextTarEntry
+                                var entry = tarInput.nextEntry
                                 while (entry != null) {
                                     if (!entry.isDirectory) {
                                         val outputFile = File(cacheDir, entry.name)
@@ -193,7 +193,7 @@ class DownloadMapsActivity : BaseActivity() {
                                         extractedFileCount++
                                         Log.v(TAG, "Extracted file ${extractedFileCount}: ${entry.name}")
                                     }
-                                    entry = tarInput.nextTarEntry
+                                    entry = tarInput.nextEntry
                                 }
                             }
                         }
@@ -287,8 +287,8 @@ class DownloadMapsActivity : BaseActivity() {
                 }
 
                 downloadButton.setOnClickListener {
-                    if (adapterPosition != RecyclerView.NO_POSITION) {
-                        onDownloadClick(mapDownloads[adapterPosition])
+                    if (bindingAdapterPosition != RecyclerView.NO_POSITION) {
+                        onDownloadClick(mapDownloads[bindingAdapterPosition])
                     }
                 }
             }
