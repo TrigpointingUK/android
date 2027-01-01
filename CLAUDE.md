@@ -37,7 +37,7 @@ the staging variant as well as debug.
 
 ## Code
 
-- Mostly Java, with some Kotlin and Compose, under
+- Mostly Java, with some Kotlin, under
   `app/src/main/java/uk/trigpointing/android/`.
 - `DbHelper`: SQLite access and schema upgrades.
 - `api/TrigApiClient`: authenticated API calls; `api/AuthPreferences`: session.

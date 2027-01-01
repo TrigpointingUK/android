@@ -130,9 +130,6 @@
             android:name="uk.trigpointing.android.common.DisplayBitmapActivity"
             android:exported="false" />
         <activity 
-            android:name="uk.trigpointing.android.logging.LogPhotoActivity"
-            android:exported="false" />
-        <activity 
             android:name="uk.trigpointing.android.filter.FilterActivity"
             android:exported="false" />
         <activity 

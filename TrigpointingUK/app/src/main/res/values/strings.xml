@@ -171,14 +171,6 @@
     <string name="map_size_format">Size: %1$s MB</string>
     <string name="download_button">Download</string>
     
-    <!-- Log photo strings -->
-    <string name="photo_thumbnail_desc">Photo Thumbnail</string>
-    <string name="photo_name_hint">Photo Name</string>
-    <string name="photo_description_hint">Photo Description</string>
-    <string name="public_photo">Public Photo</string>
-    <string name="save_photo">Save Photo</string>
-    <string name="remove_photo">Remove Photo</string>
-    
     <!-- Log trig strings -->
     <string name="log_this_trigpoint">Log this trigpoint</string>
     <string name="date_label">Date:</string>
