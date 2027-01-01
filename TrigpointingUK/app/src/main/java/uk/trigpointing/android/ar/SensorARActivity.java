@@ -60,7 +60,6 @@ import android.content.SharedPreferences;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import uk.trigpointing.android.DbHelper;
 import uk.trigpointing.android.R;
@@ -88,9 +87,8 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
     private Camera2Preview cameraPreview;
     private String selectedCameraId;
     private boolean selectedIsLogical;
-    private CameraDevice cameraDevice;
-    private CameraCaptureSession captureSession;
-    private CaptureRequest.Builder previewRequestBuilder;
+    private CameraDevice cameraDevice; // guarded by cameraLock
+    private CameraCaptureSession captureSession; // guarded by cameraLock
     private Size previewSize;
     private HandlerThread cameraThread;
     private Handler cameraHandler;
@@ -102,8 +100,11 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
     private float baseFovYDeg = 45f; // mapped to on-screen Y
     private int lastPreviewRotationDeg = 0;
     private CameraCharacteristics activeCharacteristics;
-    // Monotonic token used to ignore stale async session callbacks.
-    private final AtomicInteger previewSessionGeneration = new AtomicInteger(0);
+    // The camera is opened and closed on the UI thread, but its callbacks arrive on the camera thread.
+    private final Object cameraLock = new Object();
+    // Changes each time the camera is opened or closed, so that late callbacks can be ignored.
+    private int cameraGeneration = 0; // guarded by cameraLock
+    private boolean cameraOpenRequested = false; // UI thread only
     
     // Sensor components
     private SensorManager sensorManager;
@@ -231,12 +232,8 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
         boolean hasCamera = getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);
         if (hasPermissions() && hasCamera) {
             startBackgroundThread();
-            if (cameraPreview != null) {
-                setupCameraPreviewCallbacks();
-                if (cameraPreview.isAvailable()) {
-                    onPreviewSurfaceAvailable(cameraPreview.getSurfaceTexture(), cameraPreview.getWidth(), cameraPreview.getHeight());
-                }
-            }
+            // Opens the camera now if the preview surface is ready, otherwise once it is
+            setupCameraPreviewCallbacks();
         }
     }
     
@@ -464,6 +461,9 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
     private void openCamera(SurfaceTexture surfaceTexture, int viewWidth, int viewHeight) throws CameraAccessException {
         CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
         if (cm == null || selectedCameraId == null) return;
+        // One open at a time: opening the camera again disconnects the first. There is no camera
+        // thread until onResume, which opens the camera itself.
+        if (cameraOpenRequested || cameraHandler == null) return;
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return;
 
         CameraCharacteristics cc = cm.getCameraCharacteristics(selectedCameraId);
@@ -479,35 +479,51 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
         if (previewSize == null) previewSize = new Size(viewWidth, viewHeight);
 
         surfaceTexture.setDefaultBufferSize(previewSize.getWidth(), previewSize.getHeight());
+        final int generation;
+        synchronized (cameraLock) {
+            generation = ++cameraGeneration;
+        }
         cm.openCamera(selectedCameraId, new CameraDevice.StateCallback() {
             @Override
             public void onOpened(@NonNull CameraDevice camera) {
-                cameraDevice = camera;
+                synchronized (cameraLock) {
+                    if (generation != cameraGeneration) {
+                        Log.w(TAG, "Camera opened after it was no longer wanted");
+                        camera.close();
+                        return;
+                    }
+                    cameraDevice = camera;
+                }
                 try {
                     activeCharacteristics = cc;
-                    createCameraPreviewSession(new Surface(surfaceTexture), cc);
+                    createCameraPreviewSession(camera, new Surface(surfaceTexture), cc, generation);
                 } catch (Exception e) {
                     Log.e(TAG, "Failed to create preview session", e);
                 }
             }
             @Override
             public void onDisconnected(@NonNull CameraDevice camera) {
-                camera.close();
-                cameraDevice = null;
+                forgetCamera(camera);
             }
             @Override
             public void onError(@NonNull CameraDevice camera, int error) {
-                camera.close();
-                cameraDevice = null;
+                forgetCamera(camera);
                 Toast.makeText(SensorARActivity.this, "Camera error", Toast.LENGTH_SHORT).show();
             }
         }, cameraHandler);
+        cameraOpenRequested = true;
     }
 
-    private void createCameraPreviewSession(Surface surface, CameraCharacteristics cc) throws CameraAccessException {
-        if (cameraDevice == null) return;
-        final int sessionGeneration = previewSessionGeneration.incrementAndGet();
-        previewRequestBuilder = cameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
+    private void forgetCamera(CameraDevice camera) {
+        camera.close();
+        synchronized (cameraLock) {
+            if (cameraDevice == camera) cameraDevice = null;
+        }
+    }
+
+    private void createCameraPreviewSession(CameraDevice camera, Surface surface, CameraCharacteristics cc, int generation)
+            throws CameraAccessException {
+        final CaptureRequest.Builder previewRequestBuilder = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
         previewRequestBuilder.addTarget(surface);
 
         // Base auto controls
@@ -523,20 +539,19 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
         // Enable lens distortion correction if supported to avoid fisheye warping on ultra-wide
         enableDistortionCorrection(previewRequestBuilder, cc);
 
-        startCaptureSession(surface, new CameraCaptureSession.StateCallback() {
+        startCaptureSession(camera, surface, new CameraCaptureSession.StateCallback() {
             @Override
             public void onConfigured(@NonNull CameraCaptureSession session) {
-                // Session configuration is async; this callback can arrive after a newer session has been requested.
-                if (cameraDevice == null || isDestroyed || sessionGeneration != previewSessionGeneration.get()) {
+                // Session configuration is async; the camera may have been closed since it was requested.
+                boolean wanted;
+                synchronized (cameraLock) {
+                    wanted = generation == cameraGeneration && cameraDevice == camera;
+                    if (wanted) captureSession = session;
+                }
+                if (!wanted) {
                     Log.w(TAG, "Ignoring stale/closed camera session in onConfigured");
                     safelyCloseSession(session);
                     return;
-                }
-
-                CameraCaptureSession previousSession = captureSession;
-                captureSession = session;
-                if (previousSession != null && previousSession != session) {
-                    safelyCloseSession(previousSession);
                 }
 
                 try {
@@ -551,9 +566,7 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
                     // IllegalArgumentException: the camera rejected the request, for example
                     // because the preview surface has gone. AR still works without the picture.
                     Log.e(TAG, "Failed to start repeating request", e);
-                    if (captureSession == session) {
-                        captureSession = null;
-                    }
+                    forgetSession(session);
                     safelyCloseSession(session);
                     return;
                 }
@@ -567,9 +580,7 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
             @Override
             public void onConfigureFailed(@NonNull CameraCaptureSession session) {
                 Log.w(TAG, "Camera preview configuration failed");
-                if (captureSession == session) {
-                    captureSession = null;
-                }
+                forgetSession(session);
                 safelyCloseSession(session);
                 runOnUiThread(() ->
                         Toast.makeText(SensorARActivity.this, "Preview config failed", Toast.LENGTH_SHORT).show());
@@ -577,32 +588,36 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
 
             @Override
             public void onClosed(@NonNull CameraCaptureSession session) {
-                if (captureSession == session) {
-                    captureSession = null;
-                }
+                forgetSession(session);
             }
         });
     }
 
-    private void startCaptureSession(Surface surface, CameraCaptureSession.StateCallback callback)
+    private void forgetSession(CameraCaptureSession session) {
+        synchronized (cameraLock) {
+            if (captureSession == session) captureSession = null;
+        }
+    }
+
+    private void startCaptureSession(CameraDevice camera, Surface surface, CameraCaptureSession.StateCallback callback)
             throws CameraAccessException {
         if (Build.VERSION.SDK_INT >= 28) {
             final Handler handler = cameraHandler;
             if (handler == null) return; // The camera is being closed
-            cameraDevice.createCaptureSession(new SessionConfiguration(
+            camera.createCaptureSession(new SessionConfiguration(
                     SessionConfiguration.SESSION_REGULAR,
                     Collections.singletonList(new OutputConfiguration(surface)),
                     handler::post,
                     callback));
         } else {
-            startCaptureSessionApi27(surface, callback);
+            startCaptureSessionApi27(camera, surface, callback);
         }
     }
 
     @SuppressWarnings("deprecation") // SessionConfiguration needs API 28
-    private void startCaptureSessionApi27(Surface surface, CameraCaptureSession.StateCallback callback)
+    private void startCaptureSessionApi27(CameraDevice camera, Surface surface, CameraCaptureSession.StateCallback callback)
             throws CameraAccessException {
-        cameraDevice.createCaptureSession(Collections.singletonList(surface), callback, cameraHandler);
+        camera.createCaptureSession(Collections.singletonList(surface), callback, cameraHandler);
     }
 
     private void applyWidestZoomIfAvailable(CaptureRequest.Builder builder, CameraCharacteristics cc) {
@@ -728,16 +743,19 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
     }
 
     private void closeCamera() {
-        // Invalidate any in-flight async session callbacks before closing resources.
-        previewSessionGeneration.incrementAndGet();
-        try {
-            CameraCaptureSession sessionToClose = captureSession;
+        cameraOpenRequested = false;
+        CameraCaptureSession sessionToClose;
+        CameraDevice deviceToClose;
+        synchronized (cameraLock) {
+            // Invalidate any callbacks still on their way before closing resources
+            cameraGeneration++;
+            sessionToClose = captureSession;
             captureSession = null;
-            if (sessionToClose != null) {
-                safelyCloseSession(sessionToClose);
-            }
-            CameraDevice deviceToClose = cameraDevice;
+            deviceToClose = cameraDevice;
             cameraDevice = null;
+        }
+        try {
+            safelyCloseSession(sessionToClose);
             if (deviceToClose != null) {
                 deviceToClose.close();
             }
