@@ -11,7 +11,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-import uk.trigpointing.android.common.BaseTabActivity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
@@ -20,13 +20,11 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
 import android.util.Log;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
+import android.view.View;
 
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -38,7 +36,7 @@ import uk.trigpointing.android.R;
 import uk.trigpointing.android.common.DisplayBitmapActivity;
 import uk.trigpointing.android.types.LatLon;
 
-public class TrigDetailsOSMapTab extends BaseTabActivity {
+public class TrigDetailsOSMapTab extends TrigTabFragment {
     private static final String TAG = "TrigDetailsOSMapTab";
 
     private long mTrigId;
@@ -47,7 +45,7 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
     private TrigDetailsOSMapAdapter mAdapter;
     private final AtomicInteger mNextPosition = new AtomicInteger(0);
     private ExecutorService mExecutor;
-    private Handler mMainHandler;
+    private Context mAppContext;
     private double mLat;
     private double mLon;
     
@@ -113,24 +111,21 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
         }
     }
 
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.trigosmap);
-        // Ensure we have a menu
-        invalidateOptionsMenu();
+    public TrigDetailsOSMapTab() {
+        super(R.layout.trigosmap);
+    }
 
-        // Initialise threading
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        // Images are generated in the background, which can outlast the tab
+        mAppContext = requireContext().getApplicationContext();
         mExecutor = Executors.newSingleThreadExecutor();
-        mMainHandler = new Handler(Looper.getMainLooper());
-
-        // get trig_id from extras
-        Bundle extras = getIntent().getExtras();
-        if (extras == null) {return;}
-        mTrigId = extras.getLong(DbHelper.TRIG_ID);
+        mTrigId = getTrigId();
         Log.i(TAG, "Trig_id = "+mTrigId);
         
         // get trig info from database
-        mDb = new DbHelper(TrigDetailsOSMapTab.this);
+        mDb = new DbHelper(requireContext());
         mDb.open();        
         Cursor c = mDb.fetchTrigInfo(mTrigId);
         c.moveToFirst();
@@ -141,7 +136,7 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
         
         if (latIndex < 0 || lonIndex < 0) {
             c.close();
-            Toast.makeText(this, "Invalid trig coordinates in database", Toast.LENGTH_LONG).show();
+            Toast.makeText(requireContext(), "Invalid trig coordinates in database", Toast.LENGTH_LONG).show();
             return;
         }
         
@@ -165,7 +160,7 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
         Log.d(TAG, "Expecting " + expectedImageCount + " total images");
         
         // Create adapter with placeholders immediately and show gallery
-        mAdapter = TrigDetailsOSMapAdapter.createWithPlaceholders(this, expectedImageCount);
+        mAdapter = TrigDetailsOSMapAdapter.createWithPlaceholders(requireContext(), expectedImageCount);
         setupGallery();
         mAdapter.notifyDataSetChanged();
         
@@ -182,13 +177,13 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
                 .thenAccept(imagePath -> {
                     if (imagePath != null) {
                         int position = mNextPosition.getAndIncrement();
-                        mMainHandler.post(() -> {
+                        runIfOpen(() -> {
                             mAdapter.updateImageAtPosition(position, imagePath);
                             int remaining = mAdapter.getPendingCount();
                             Log.d(TAG, "Updated position " + position + ", " + remaining + " images remaining");
                             if (remaining == 0) {
                                 Log.d(TAG, "All images loaded!");
-                                Toast.makeText(this, "All map images loaded", Toast.LENGTH_SHORT).show();
+                                Toast.makeText(requireContext(), "All map images loaded", Toast.LENGTH_SHORT).show();
                             }
                         });
                     } else {
@@ -210,7 +205,7 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
                 String baseName = String.format(Locale.US, "trig_%d_%s_z%d", trigId, config.name, zoom);
                 // National Grid images cached without the _v2 suffix are centred about 100m off
                 String fileName = baseName + (config.is27700 ? "_v2.png" : ".png");
-                File cacheDir = new File(getCacheDir(), "map_images");
+                File cacheDir = new File(mAppContext.getCacheDir(), "map_images");
                 if (!cacheDir.exists()) {
                     cacheDir.mkdirs();
                 }
@@ -294,7 +289,7 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
                 finalBitmap = drawAttribution(finalBitmap, config.attribution);
                 
                 // Add blue circle marker at center of image only in Dev Mode
-                SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+                SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mAppContext);
                 boolean devMode = prefs.getBoolean("dev_mode", false);
                 if (devMode) {
                     finalBitmap = addCenterMarker(finalBitmap);
@@ -323,7 +318,7 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
                 .replace("{y}", String.valueOf(y));
             
             if (config.needsApiKey) {
-                SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+                SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mAppContext);
                 String apiKey = prefs.getString("os_api_key", "");
                 if (apiKey.isEmpty()) {
                     Log.w(TAG, "No OS API key configured for " + config.name);
@@ -595,7 +590,7 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
     }
     
     private void setupGallery() {
-        RecyclerView gallery = findViewById(R.id.trigosgallery);
+        RecyclerView gallery = requireView().findViewById(R.id.trigosgallery);
         
         // Use the instance adapter (either newly created or existing)
         if (mAdapter != null) {
@@ -604,7 +599,7 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
             int screenWidth = getResources().getDisplayMetrics().widthPixels;
             int columns = Math.max(2, Math.min(3, screenWidth / 500)); // 2-3 columns based on screen width (higher threshold for 2 columns)
             
-            gallery.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(this, columns));
+            gallery.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(requireContext(), columns));
             // Disable nested scrolling so parent scroll view handles scroll
             gallery.setNestedScrollingEnabled(false);
             gallery.setAdapter(mAdapter);
@@ -624,13 +619,13 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
                     
                     // Only allow clicks on actual images (not placeholders)
                     if (!"PLACEHOLDER".equals(url)) {
-                        Intent i = new Intent(TrigDetailsOSMapTab.this, DisplayBitmapActivity.class);
+                        Intent i = new Intent(requireContext(), DisplayBitmapActivity.class);
                         i.putExtra("URL", url);
                         Log.i(TAG, "Clicked OSMap at path: " + url);
                         startActivity(i);
                     } else {
                         Log.d(TAG, "Clicked on placeholder at position " + position + " - ignoring");
-                        Toast.makeText(TrigDetailsOSMapTab.this, "Image still loading...", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(requireContext(), "Image still loading...", Toast.LENGTH_SHORT).show();
                     }
                 }
             }
@@ -644,9 +639,9 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
         return null;
     }
 
-    public void refreshImagesFromParent() {
+    public void refreshImages() {
         try {
-            File cacheDir = new File(getCacheDir(), "map_images");
+            File cacheDir = new File(mAppContext.getCacheDir(), "map_images");
             File[] files = cacheDir.listFiles();
             if (files != null) {
                 for (File f : files) {
@@ -659,7 +654,7 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
             }
             generateCachedImages(mLat, mLon);
         } catch (Exception e) {
-            Log.w(TAG, "Failed to refresh images from parent", e);
+            Log.w(TAG, "Failed to refresh images", e);
         }
     }
 
@@ -667,12 +662,12 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
      * Converts dp to pixels for consistent spacing on different densities
      */
     private int dpToPx(int dp) {
-        float density = getResources().getDisplayMetrics().density;
+        float density = mAppContext.getResources().getDisplayMetrics().density;
         return Math.round(dp * density);
     }
 
     private float dpToPxF(float dp) {
-        float density = getResources().getDisplayMetrics().density;
+        float density = mAppContext.getResources().getDisplayMetrics().density;
         return dp * density;
     }
 
@@ -715,42 +710,9 @@ public class TrigDetailsOSMapTab extends BaseTabActivity {
     }
 
     @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        MenuInflater inflater = getMenuInflater();
-        inflater.inflate(R.menu.trigosmap_menu, menu);
-        return true;
+    public void onDestroyView() {
+        mExecutor.shutdown();
+        mDb.close();
+        super.onDestroyView();
     }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == R.id.action_refresh_osmaps) {
-            File cacheDir = new File(getCacheDir(), "map_images");
-            File[] files = cacheDir.listFiles();
-            if (files != null) {
-                for (File f : files) {
-                    String name = f.getName();
-                    if (name.startsWith("trig_" + mTrigId + "_")) {
-                        // noinspection ResultOfMethodCallIgnored
-                        f.delete();
-                    }
-                }
-            }
-            Toast.makeText(this, "Cleared cached OS map images for this trigpoint", Toast.LENGTH_SHORT).show();
-            generateCachedImages(mLat, mLon);
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-    @Override
-    protected void onDestroy() {
-        if (mExecutor != null) {
-            mExecutor.shutdown();
-        }
-        if (mDb != null) {
-            mDb.close();
-        }
-        super.onDestroy();
-    }
-    
-
 }

@@ -53,6 +53,6 @@
     
     <!-- Suppress UnsafeOptInUsageWarning for GlobalScope usage (legitimate use case for long-lived scope) -->
     <issue id="UnsafeOptInUsageWarning">
-        <ignore path="src/main/java/uk/trigpointing/android/logging/LogTrigActivity.java" />
+        <ignore path="src/main/java/uk/trigpointing/android/logging/LogTrigFragment.java" />
     </issue>
 </lint>

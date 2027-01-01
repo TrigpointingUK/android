@@ -66,26 +66,18 @@ public final class MarksNotices implements Application.ActivityLifecycleCallback
         return PreferenceManager.getDefaultSharedPreferences(context);
     }
 
-    /** Tabs are activities inside another activity, and can't show dialogs themselves. */
-    private static Activity root(Activity activity) {
-        while (activity.getParent() != null) {
-            activity = activity.getParent();
-        }
-        return activity;
-    }
-
     @Override
     public void onActivityResumed(@NonNull Activity activity) {
         // The download screen closes itself, which would take the message with it
         if (!(activity instanceof DownloadTrigsActivity)) {
-            sVisible = new WeakReference<>(root(activity));
+            sVisible = new WeakReference<>(activity);
             show();
         }
     }
 
     @Override
     public void onActivityPaused(@NonNull Activity activity) {
-        if (sVisible.get() == root(activity)) {
+        if (sVisible.get() == activity) {
             sVisible = new WeakReference<>(null);
         }
     }

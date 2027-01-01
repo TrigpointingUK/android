@@ -5,54 +5,48 @@ import java.util.ArrayList;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.GridLayoutManager;
 import android.widget.TextView;
 import android.widget.Toast;
-import uk.trigpointing.android.api.AuthPreferences;
 import uk.trigpointing.android.api.TrigApiClient;
 
-import uk.trigpointing.android.DbHelper;
 import uk.trigpointing.android.R;
-import uk.trigpointing.android.common.BaseTabActivity;
 import uk.trigpointing.android.common.DisplayBitmapActivity;
 import uk.trigpointing.android.types.TrigPhoto;
 
-public class TrigDetailsAlbumTab extends BaseTabActivity {
+public class TrigDetailsAlbumTab extends TrigTabFragment {
     private long mTrigId;
     private static final String TAG="TrigDetailsAlbumTab";
     private ArrayList<TrigPhoto>     mTrigPhotos;
     private TrigDetailsAlbumGridAdapter mGridAdapter;
     private TextView                 mEmptyView;
-    private AuthPreferences authPreferences;
     private TrigApiClient trigApiClient;
 
-    
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.trigalbum);
-        
-        // get trig_id from extras
-        Bundle extras = getIntent().getExtras();
-        if (extras == null) {return;}
-        mTrigId = extras.getLong(DbHelper.TRIG_ID);
+    public TrigDetailsAlbumTab() {
+        super(R.layout.trigalbum);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        mTrigId = getTrigId();
         Log.i(TAG, "Trig_id = "+mTrigId);
 
-        authPreferences = new AuthPreferences(this);
-        trigApiClient = new TrigApiClient(this);
+        trigApiClient = new TrigApiClient(requireContext());
 
         // Set up grid RecyclerView similar to OS Map tab
-        RecyclerView recycler = findViewById(R.id.trigalbum_recycler);
-        mEmptyView = findViewById(android.R.id.empty);
+        RecyclerView recycler = view.findViewById(R.id.trigalbum_recycler);
+        mEmptyView = view.findViewById(android.R.id.empty);
         mTrigPhotos = new ArrayList<TrigPhoto>();
-        mGridAdapter = new TrigDetailsAlbumGridAdapter(this, mTrigPhotos);
+        mGridAdapter = new TrigDetailsAlbumGridAdapter(requireContext(), mTrigPhotos);
         
         int screenWidth = getResources().getDisplayMetrics().widthPixels;
         int columns = Math.max(2, Math.min(3, screenWidth / 500));
-        recycler.setLayoutManager(new GridLayoutManager(this, columns));
+        recycler.setLayoutManager(new GridLayoutManager(requireContext(), columns));
         recycler.setNestedScrollingEnabled(false);
         recycler.setAdapter(mGridAdapter);
         int spacingPx = dpToPx(16);
@@ -62,7 +56,7 @@ public class TrigDetailsAlbumTab extends BaseTabActivity {
             @Override
             public void onItemClick(int position) {
                 String url = mTrigPhotos.get(position).getPhotoURL();
-                Intent i = new Intent(TrigDetailsAlbumTab.this, DisplayBitmapActivity.class);
+                Intent i = new Intent(requireContext(), DisplayBitmapActivity.class);
                 i.putExtra("URL", url);
                 Log.i(TAG, "Clicked photo at URL: " + url);
                 startActivity(i);
@@ -71,29 +65,6 @@ public class TrigDetailsAlbumTab extends BaseTabActivity {
 
         // get list of photos
         populatePhotos(false);        
-    }
-    
-    
-    protected void onListItemClick(android.widget.ListView l, View v, int position, long id) {}
-    
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        boolean result = super.onCreateOptionsMenu(menu);
-        getMenuInflater().inflate(R.menu.trigdetailsmenu, menu);
-        return result;
-    }
-
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        int itemId = item.getItemId();
-        
-        if (itemId == R.id.refresh) {
-            Log.i(TAG, "refresh");
-            refreshAlbumFromParent();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
     }
 
     private void populatePhotos(boolean refresh) {
@@ -107,7 +78,7 @@ public class TrigDetailsAlbumTab extends BaseTabActivity {
         trigApiClient.listTrigPhotos(mTrigId, 100, nextLink, new TrigApiClient.ApiCallback<TrigApiClient.TrigPhotoPage>() {
             @Override
             public void onSuccess(TrigApiClient.TrigPhotoPage result) {
-                runOnUiThread(() -> {
+                runIfOpen(() -> {
                     if (result != null && result.items != null) {
                         for (TrigApiClient.TrigPhotoItem item : result.items) {
                             TrigPhoto tp = new TrigPhoto(
@@ -142,9 +113,9 @@ public class TrigDetailsAlbumTab extends BaseTabActivity {
 
             @Override
             public void onError(String errorMessage) {
-                runOnUiThread(() -> {
+                runIfOpen(() -> {
                     Log.e(TAG, "Failed to load trig photos: " + errorMessage);
-                    Toast.makeText(TrigDetailsAlbumTab.this, getString(R.string.error_loading_photos, errorMessage), Toast.LENGTH_LONG).show();
+                    Toast.makeText(requireContext(), getString(R.string.error_loading_photos, errorMessage), Toast.LENGTH_LONG).show();
                     if (mTrigPhotos.isEmpty()) {
                         mEmptyView.setVisibility(View.VISIBLE);
                         mEmptyView.setText(R.string.noPhotos);
@@ -154,7 +125,7 @@ public class TrigDetailsAlbumTab extends BaseTabActivity {
         });
     }
 
-    public void refreshAlbumFromParent() {
+    public void refreshAlbum() {
         try {
             if (mGridAdapter != null) {
                 mGridAdapter.clearImageCaches();
@@ -164,15 +135,15 @@ public class TrigDetailsAlbumTab extends BaseTabActivity {
         }
 
         // Recreate adapter to clear any in-memory caches
-        RecyclerView recycler = findViewById(R.id.trigalbum_recycler);
+        RecyclerView recycler = requireView().findViewById(R.id.trigalbum_recycler);
         if (recycler != null) {
-            mGridAdapter = new TrigDetailsAlbumGridAdapter(this, mTrigPhotos);
+            mGridAdapter = new TrigDetailsAlbumGridAdapter(requireContext(), mTrigPhotos);
             recycler.setAdapter(mGridAdapter);
             mGridAdapter.setOnItemClickListener(new TrigDetailsAlbumGridAdapter.OnItemClickListener() {
                 @Override
                 public void onItemClick(int position) {
                     String url = mTrigPhotos.get(position).getPhotoURL();
-                    Intent i = new Intent(TrigDetailsAlbumTab.this, DisplayBitmapActivity.class);
+                    Intent i = new Intent(requireContext(), DisplayBitmapActivity.class);
                     i.putExtra("URL", url);
                     Log.i(TAG, "Clicked photo at URL: " + url);
                     startActivity(i);
@@ -224,6 +195,4 @@ public class TrigDetailsAlbumTab extends BaseTabActivity {
             }
         }
     }
-
-    
 }

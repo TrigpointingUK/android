@@ -112,20 +112,6 @@
             android:name="uk.trigpointing.android.trigdetails.TrigDetailsActivity"
             android:label="@string/trigdetails_name"
             android:parentActivityName="uk.trigpointing.android.MainActivity" />
-        <activity 
-            android:name="uk.trigpointing.android.trigdetails.TrigDetailsAlbumTab"
-            android:exported="false" />
-        <activity 
-            android:name="uk.trigpointing.android.trigdetails.TrigDetailsInfoTab"
-            android:exported="false" />
-        <activity 
-            android:name="uk.trigpointing.android.trigdetails.TrigDetailsLoglistTab"
-            android:exported="false" />
-        <activity 
-            android:name="uk.trigpointing.android.trigdetails.TrigDetailsOSMapTab"
-            android:exported="false" />
-
-
 
         <activity 
             android:name="uk.trigpointing.android.mapping.LeafletMapActivity"
@@ -143,11 +129,6 @@
         <activity 
             android:name="uk.trigpointing.android.common.DisplayBitmapActivity"
             android:exported="false" />
-        <activity 
-            android:name="uk.trigpointing.android.logging.LogTrigActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:windowSoftInputMode="adjustResize" />
         <activity 
             android:name="uk.trigpointing.android.logging.LogPhotoActivity"
             android:exported="false" />
