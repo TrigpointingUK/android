@@ -34,6 +34,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.util.Size;
 import android.util.SizeF;
@@ -82,6 +83,7 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
     private static final int LOCATION_PERMISSION_REQUEST = 1002;
     private static final int COMBINED_PERMISSION_REQUEST = 1003;
     private static final double MAX_DISTANCE_METERS = 5000; // 5km max distance
+    private static final long FRAME_RELOAD_INTERVAL_MS = 250;
     
     // Camera2 components
     private Camera2Preview cameraPreview;
@@ -124,6 +126,7 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
     private Location currentLocation;
     private DbHelper dbHelper;
     private List<AROverlayView.TrigpointData> nearbyTrigpoints = new ArrayList<>();
+    private long lastFrameReloadMs = 0; // UI thread only
     
     // UI components
     private AROverlayView overlayView;
@@ -794,8 +797,14 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
     private void updateOverlayFovFromBase() {
         if (overlayView == null) return;
         overlayView.setFieldOfViewDegrees(getEffectiveFovForScreenWidth(), getEffectiveFovForScreenHeight());
-        // Ensure compass snapping scale matches trig overlay after FOV update
-        loadNearbyTrigpoints();
+        // Ensure compass snapping scale matches trig overlay after FOV update. This runs for every
+        // camera frame, so limit how often it queries the database. It can't be skipped when the FOV
+        // is unchanged, as it also picks the trigpoints to show when the user turns.
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastFrameReloadMs >= FRAME_RELOAD_INTERVAL_MS) {
+            lastFrameReloadMs = now;
+            loadNearbyTrigpoints();
+        }
     }
     
     private void startLocationServices() {
@@ -934,7 +943,6 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
                         }
                         
                     } while (cursor.moveToNext());
-                    cursor.close();
 
                     // Second pass: pick up to 10 nearest among those whose bearings
                     // lie within the maximum FOV that could be displayed at any screen rotation.
@@ -958,6 +966,7 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
                         }
                     }
                 }
+                if (cursor != null) cursor.close();
                 
                 // Update UI on main thread (if activity still exists)
                 runOnUiThread(() -> {
