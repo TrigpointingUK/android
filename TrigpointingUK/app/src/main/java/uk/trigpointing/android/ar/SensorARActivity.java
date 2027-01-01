@@ -547,7 +547,9 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
                             updateEffectiveFovFromResult(result);
                         }
                     }, cameraHandler);
-                } catch (CameraAccessException | IllegalStateException e) {
+                } catch (CameraAccessException | IllegalStateException | IllegalArgumentException e) {
+                    // IllegalArgumentException: the camera rejected the request, for example
+                    // because the preview surface has gone. AR still works without the picture.
                     Log.e(TAG, "Failed to start repeating request", e);
                     if (captureSession == session) {
                         captureSession = null;
@@ -620,7 +622,9 @@ public class SensorARActivity extends BaseActivity implements SensorEventListene
         }
     }
 
-    private void enableDistortionCorrection(CaptureRequest.Builder builder, CameraCharacteristics cc) {
+    static void enableDistortionCorrection(CaptureRequest.Builder builder, CameraCharacteristics cc) {
+        // These fields don't exist before API 28. Using one throws NoSuchFieldError, which the catch below misses.
+        if (Build.VERSION.SDK_INT < 28) return;
         try {
             int[] modes = cc.get(CameraCharacteristics.DISTORTION_CORRECTION_AVAILABLE_MODES);
             if (modes != null) {

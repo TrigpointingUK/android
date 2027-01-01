@@ -70,11 +70,7 @@ public class LazyImageLoader {
     {
         //This ImageView may be used for other images before. So there may be some old tasks in the queue. We need to discard them. 
         photosQueue.Clean(imageView);
-        PhotoToLoad p= new PhotoToLoad(url, imageView);
-        synchronized(photosQueue.photosToLoad){
-            photosQueue.photosToLoad.push(p);
-            photosQueue.photosToLoad.notifyAll();
-        }
+        photosQueue.push(new PhotoToLoad(url, imageView));
         
         //start thread if it's not started yet
         if(photoLoaderThread.getState()==Thread.State.NEW)
@@ -154,7 +150,7 @@ public class LazyImageLoader {
     }
     
     //Task for the queue
-    private static class PhotoToLoad
+    static class PhotoToLoad
     {
         public String url;
         public ImageView imageView;
@@ -166,19 +162,29 @@ public class LazyImageLoader {
 
 
     //stores list of photos to download
+    //used by both the UI thread and the loader thread, so every method is synchronized
     static class PhotosQueue
     {
         private final Stack<PhotoToLoad> photosToLoad= new Stack<>();
         
         //removes all instances of this ImageView
-        public void Clean(ImageView image)
+        public synchronized void Clean(ImageView image)
         {
-            for(int j=0 ;j<photosToLoad.size();){
-                if(photosToLoad.get(j).imageView==image)
-                    photosToLoad.remove(j);
-                else
-                    ++j;
-            }
+            photosToLoad.removeIf(p -> p.imageView==image);
+        }
+
+        public synchronized void push(PhotoToLoad p)
+        {
+            photosToLoad.push(p);
+            notifyAll();
+        }
+
+        //waits until there is a photo to load, then removes and returns the newest
+        public synchronized PhotoToLoad take() throws InterruptedException
+        {
+            while(photosToLoad.isEmpty())
+                wait();
+            return photosToLoad.pop();
         }
     }
     
@@ -187,23 +193,14 @@ public class LazyImageLoader {
             try {
                 do {
                     //thread waits until there are any images to load in the queue
-                    if (photosQueue.photosToLoad.isEmpty())
-                        synchronized (photosQueue.photosToLoad) {
-                            photosQueue.photosToLoad.wait();
-                        }
-                    if (!photosQueue.photosToLoad.isEmpty()) {
-                        PhotoToLoad photoToLoad;
-                        synchronized (photosQueue.photosToLoad) {
-                            photoToLoad = photosQueue.photosToLoad.pop();
-                        }
-                        Bitmap bmp = getBitmap(photoToLoad.url);
-                        memoryCache.put(photoToLoad.url, bmp);
-                        String tag = imageViews.get(photoToLoad.imageView);
-                        if (tag != null && tag.equals(photoToLoad.url)) {
-                            BitmapDisplayer bd = new BitmapDisplayer(bmp, photoToLoad.imageView);
-                            Activity a = (Activity) photoToLoad.imageView.getContext();
-                            a.runOnUiThread(bd);
-                        }
+                    PhotoToLoad photoToLoad = photosQueue.take();
+                    Bitmap bmp = getBitmap(photoToLoad.url);
+                    memoryCache.put(photoToLoad.url, bmp);
+                    String tag = imageViews.get(photoToLoad.imageView);
+                    if (tag != null && tag.equals(photoToLoad.url)) {
+                        BitmapDisplayer bd = new BitmapDisplayer(bmp, photoToLoad.imageView);
+                        Activity a = (Activity) photoToLoad.imageView.getContext();
+                        a.runOnUiThread(bd);
                     }
                 } while (!Thread.interrupted());
             } catch (InterruptedException e) {
