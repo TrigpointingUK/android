@@ -1075,7 +1075,6 @@
             currentMarkerColor = this.value;
             localStorage.setItem('leaflet_marker_color', this.value);
             if (markersLayer) {
-              currentBounds = null; // Force reload
               loadTrigpointMarkers();
             }
           }
@@ -1101,7 +1100,6 @@
             }
             
             if (markersLayer) {
-              currentBounds = null; // Force reload
               loadTrigpointMarkers();
             }
           }
@@ -1127,7 +1125,6 @@
             }
             
             if (markersLayer) {
-              currentBounds = null; // Force reload
               loadTrigpointMarkers();
             }
           }
@@ -1255,7 +1252,6 @@
       currentMarkerColor = colorScheme;
       localStorage.setItem('leaflet_marker_color', colorScheme);
       if (markersLayer) {
-        currentBounds = null; // Force reload
         loadTrigpointMarkers();
       }
     }
@@ -1272,7 +1268,6 @@
       currentTrigpointType = type;
       localStorage.setItem('leaflet_trigpoint_type', type);
       if (markersLayer) {
-        currentBounds = null; // Force reload
         loadTrigpointMarkers();
       }
     }
@@ -1289,7 +1284,6 @@
       currentFilterFound = found;
       localStorage.setItem('leaflet_filter_found', found);
       if (markersLayer) {
-        currentBounds = null; // Force reload
         loadTrigpointMarkers();
       }
     }
@@ -1362,7 +1356,6 @@
     // Trigpoint marker management
     let markersLayer = null;
     let heatmapLayer = null;
-    let currentBounds = null;
     let currentMarkerColor = 'none';
     let currentTrigpointType = 'all';
     let currentFilterFound = 'all';
@@ -1535,13 +1528,12 @@
       // Load initial markers
       loadTrigpointMarkers();
       
-      // Update markers when map moves
+      // Update markers when the map moves or zooms (Leaflet follows every zoomend with a moveend)
       map.on('moveend', () => {
         loadTrigpointMarkers();
       });
       
       map.on('zoomend', () => {
-        loadTrigpointMarkers();
         updateZoomLevelDisplay();
       });
     }
@@ -1556,18 +1548,11 @@
       
       // Marker count is now user-configurable, so no need for zoom-based clearing
       
-      // Check if we need to reload (bounds changed significantly)
-      if (currentBounds && bounds.contains(currentBounds)) {
-        console.log('Markers: No reload needed, current view within cached bounds');
-        return;
-      }
-      
       console.log('Loading trigpoint markers for bounds:', bounds);
       console.log(`Map CRS: ${currentCRS}, Zoom: ${map.getZoom()}`);
       
       // Expand bounds for efficient loading
       const expandedBounds = bounds.pad(0.5); // 50% expansion
-      currentBounds = expandedBounds;
       
       console.log(`Querying trigpoints: S=${expandedBounds.getSouth()}, W=${expandedBounds.getWest()}, N=${expandedBounds.getNorth()}, E=${expandedBounds.getEast()}`);
       
@@ -1730,8 +1715,6 @@
       renderMode = mode;
       localStorage.setItem('leaflet_render_mode', mode);
       
-      // Force reload
-      currentBounds = null;
       loadTrigpointMarkers();
     }
 

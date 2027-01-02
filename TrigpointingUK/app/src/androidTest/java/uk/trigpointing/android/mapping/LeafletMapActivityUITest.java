@@ -111,6 +111,22 @@ public class LeafletMapActivityUITest {
         waitForJs("location.hash", "\"\"");
     }
 
+    @Test
+    public void testMarkersReloadOnceForEachZoom() throws Exception {
+        // Wait for the map to start following the location, then stop it moving the map
+        waitForJs("sessionStorage.getItem('leaflet_auto_located')", "\"true\"");
+        evaluate("stopLocationTracking(); map.setView([54.45, -3.2], 14, {animate: false});");
+        Thread.sleep(1000);
+        evaluate("window.loads = 0; displayTrigpointData = function() { window.loads++; };");
+
+        evaluate("map.setZoom(10, {animate: false});");
+        waitForJs("window.loads", "1");
+        evaluate("map.setZoom(14, {animate: false});");
+        waitForJs("window.loads", "2");
+        Thread.sleep(500);
+        assertEquals("No extra reloads", "2", evaluate("window.loads"));
+    }
+
     private void waitForJs(String script, String expected) throws InterruptedException {
         String actual = null;
         for (int i = 0; i < 50; i++) {
