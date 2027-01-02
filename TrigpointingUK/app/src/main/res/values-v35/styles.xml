@@ -1,0 +1,11 @@
+<resources>
+
+    <!-- From Android 15 the status bar is transparent, and this screen has a light toolbar -->
+    <style name="AboutLibrariesTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+</resources>

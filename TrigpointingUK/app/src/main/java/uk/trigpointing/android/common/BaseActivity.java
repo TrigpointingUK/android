@@ -1,12 +1,18 @@
 package uk.trigpointing.android.common;
 
-import android.os.Bundle;
+import android.os.Build;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.google.android.material.appbar.AppBarLayout;
+
+import uk.trigpointing.android.R;
 
 /**
  * Base activity that properly handles content positioning below the action bar.
@@ -49,6 +55,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         
         // Set the coordinator layout as the content view
         super.setContentView(coordinatorLayout);
+        addStatusBarBackground();
     }
     
     @Override
@@ -76,5 +83,29 @@ public abstract class BaseActivity extends AppCompatActivity {
         
         coordinatorLayout.addView(contentFrame);
         super.setContentView(coordinatorLayout);
+        addStatusBarBackground();
+    }
+
+    /**
+     * From Android 15 the system ignores the theme's status bar colour and shows the window behind
+     * the bar, which left white icons on white. Draw the colour here instead.
+     */
+    private void addStatusBarBackground() {
+        ViewGroup decorView = (ViewGroup) getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM
+                || decorView.findViewById(R.id.status_bar_background) != null) {
+            return;
+        }
+        View background = new View(this);
+        background.setId(R.id.status_bar_background);
+        background.setBackgroundColor(ContextCompat.getColor(this, R.color.colorPrimaryDark));
+        ViewCompat.setOnApplyWindowInsetsListener(background, (view, insets) -> {
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            params.height = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
+            view.setLayoutParams(params);
+            return insets;
+        });
+        decorView.addView(background, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.TOP));
     }
 }
