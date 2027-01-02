@@ -44,6 +44,7 @@ import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.viewpager2.widget.ViewPager2;
+import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 
 import uk.trigpointing.android.DbHelper;
@@ -57,6 +58,12 @@ public class LeafletMapActivity extends BaseActivity {
     private static final String TAG = "LeafletMapActivity";
     private WebView webView;
     private static final int REQ_LOCATION = 2001;
+    // The app's assets, served over https by WebViewAssetLoader (nothing is fetched from this host)
+    private static final String MAP_PAGE =
+            "https://" + WebViewAssetLoader.DEFAULT_DOMAIN + "/assets/leaflet/index.html";
+    // Carries settings over from file:///android_asset, where the map was loaded from up to version 2.1.48
+    private static final String SETTINGS_MIGRATION_PAGE = "file:///android_asset/leaflet/migrate.html";
+    private static final String PREF_SETTINGS_MIGRATED = "leaflet_settings_migrated";
     private DbHelper dbHelper;
     private File mTileCacheDir;
     private boolean isWebViewLoaded = false;
@@ -91,17 +98,25 @@ public class LeafletMapActivity extends BaseActivity {
         ws.setDomStorageEnabled(true);
         ws.setBuiltInZoomControls(true);
         ws.setDisplayZoomControls(false);
-        ws.setAllowFileAccess(true);
-        ws.setAllowFileAccessFromFileURLs(true);
-        ws.setAllowUniversalAccessFromFileURLs(true);
-        ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         ws.setCacheMode(WebSettings.LOAD_DEFAULT);
-        ws.setDatabaseEnabled(true);
         ws.setGeolocationEnabled(true);
 
         webView.addJavascriptInterface(new LeafletPreferencesInterface(), "AndroidPrefs");
 
+        WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+
         webView.setWebViewClient(new WebViewClientCompat() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (url != null && url.startsWith(MAP_PAGE)) {
+                    PreferenceManager.getDefaultSharedPreferences(LeafletMapActivity.this)
+                            .edit().putBoolean(PREF_SETTINGS_MIGRATED, true).apply();
+                }
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(@NonNull WebView view, @NonNull WebResourceRequest request) {
                 String url = request.getUrl().toString();
@@ -126,7 +141,7 @@ public class LeafletMapActivity extends BaseActivity {
                     }
                 }
 
-                return super.shouldInterceptRequest(view, request);
+                return assetLoader.shouldInterceptRequest(request.getUrl());
             }
         });
 
@@ -299,7 +314,9 @@ public class LeafletMapActivity extends BaseActivity {
     }
 
     private String buildLeafletUrl(String osKey, String leafletMapStyle) {
-        StringBuilder url = new StringBuilder("file:///android_asset/leaflet/index.html");
+        boolean migrated = PreferenceManager.getDefaultSharedPreferences(this)
+                .getBoolean(PREF_SETTINGS_MIGRATED, false);
+        StringBuilder url = new StringBuilder(migrated ? MAP_PAGE : SETTINGS_MIGRATION_PAGE);
         boolean hasParams = false;
 
         if (osKey != null && !osKey.isEmpty()) {

@@ -69,7 +69,7 @@ public class LeafletUrlParameterTest {
      */
     @Test
     public void testURLParameterParsing() {
-        String testUrl = "file:///android_asset/leaflet/index.html?os_key=9JlecAAXIkGUlWJQovSE946uNHzJew8u&initial_style=OpenStreetMap";
+        String testUrl = "https://appassets.androidplatform.net/assets/leaflet/index.html?os_key=9JlecAAXIkGUlWJQovSE946uNHzJew8u&initial_style=OpenStreetMap";
         
         String osKey = getParamFromUrl(testUrl, "os_key");
         String initialStyle = getParamFromUrl(testUrl, "initial_style");
@@ -83,11 +83,11 @@ public class LeafletUrlParameterTest {
         // Test various edge cases for URL parameter parsing
         
         // No parameters
-        String noParams = "file:///android_asset/leaflet/index.html";
+        String noParams = "https://appassets.androidplatform.net/assets/leaflet/index.html";
         assertEquals("", getParamFromUrl(noParams, "os_key"));
         
         // Empty parameter value
-        String emptyValue = "file:///android_asset/leaflet/index.html?os_key=&style=test";
+        String emptyValue = "https://appassets.androidplatform.net/assets/leaflet/index.html?os_key=&style=test";
         assertEquals("", getParamFromUrl(emptyValue, "os_key"));
         assertEquals("test", getParamFromUrl(emptyValue, "style"));
         
@@ -142,7 +142,7 @@ public class LeafletUrlParameterTest {
     @Test
     public void testBuildLeafletUrlEquivalent() {
         // Test the equivalent of LeafletMapActivity.buildLeafletUrl method
-        String baseUrl = "file:///android_asset/leaflet/index.html";
+        String baseUrl = "https://appassets.androidplatform.net/assets/leaflet/index.html";
         String osKey = "9JlecAAXIkGUlWJQovSE946uNHzJew8u";
         String style = "OpenStreetMap";
         

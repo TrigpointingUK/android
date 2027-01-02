@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <script>
+    // Runs once after an upgrade. The map used to be loaded from file:///android_asset, and
+    // localStorage belongs to the page's origin, so the settings that are only saved there are
+    // read here and handed to the map at its new https address, in the URL fragment.
+    (function () {
+      var settings = {};
+      try {
+        ['leaflet_marker_color', 'leaflet_render_mode', 'leaflet_last_location'].forEach(function (key) {
+          var value = localStorage.getItem(key);
+          if (value !== null) settings[key] = value;
+        });
+      } catch (e) {
+        console.log('Could not read the old map settings:', e);
+      }
+      location.replace('https://appassets.androidplatform.net/assets/leaflet/index.html' + location.search
+        + '#settings=' + encodeURIComponent(JSON.stringify(settings)));
+    })();
+  </script>
+</head>
+<body></body>
+</html>

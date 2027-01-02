@@ -259,6 +259,23 @@
     }
     */
 
+    // Settings handed over by migrate.html the first time the map opens after an upgrade
+    (function importOldSettings() {
+      const prefix = '#settings=';
+      if (!location.hash.startsWith(prefix)) return;
+      try {
+        const settings = JSON.parse(decodeURIComponent(location.hash.substring(prefix.length)));
+        ['leaflet_marker_color', 'leaflet_render_mode', 'leaflet_last_location'].forEach(key => {
+          if (typeof settings[key] === 'string' && localStorage.getItem(key) === null) {
+            localStorage.setItem(key, settings[key]);
+          }
+        });
+      } catch (e) {
+        console.log('Could not import the old map settings:', e);
+      }
+      history.replaceState(null, '', location.pathname + location.search);
+    })();
+
     function getParam(name) {
       // Backward compatible URL parameter parsing for older Android WebView versions
       // This replaces new URL() constructor which wasn't available in older Chrome/WebView
