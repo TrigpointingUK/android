@@ -247,8 +247,7 @@ public class TrigDetailsActivity extends BaseActivity {
             } else if (id == R.id.action_navigate) {
                 if (lat != 0d || lon != 0d) {
                     try {
-                        String nav = String.format(Locale.getDefault(), "google.navigation:q=%f,%f", lat, lon);
-                        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(nav));
+                        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(navigationUri(lat, lon)));
                         if (intent.resolveActivity(getPackageManager()) != null) {
                             startActivity(Intent.createChooser(intent, "Navigate to trigpoint"));
                         } else {
@@ -504,6 +503,11 @@ public class TrigDetailsActivity extends BaseActivity {
             android.util.Log.e(TAG, "Failed to open web page: " + e.getMessage());
             showToast("Failed to open web page");
         }
+    }
+
+    /** Locale.ROOT, as the address needs decimal points and some languages use a comma. */
+    static String navigationUri(double lat, double lon) {
+        return String.format(Locale.ROOT, "google.navigation:q=%f,%f", lat, lon);
     }
 
     private void showToast(String message) {

@@ -259,7 +259,7 @@ public class LatLon implements Serializable {
         int e = (int) Math.floor(mEastings - (100000 * hundredkmE));
         int n = (int) Math.floor(mNorthings - (100000 * hundredkmN));
 
-        return String.format(Locale.getDefault(), "%s%s %05d %05d", firstLetter, secondLetter, e, n);
+        return String.format(Locale.ROOT, "%s%s %05d %05d", firstLetter, secondLetter, e, n);
     }
     
     public String getOSGB6 () {

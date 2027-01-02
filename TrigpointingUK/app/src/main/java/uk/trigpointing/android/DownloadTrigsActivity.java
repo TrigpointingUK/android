@@ -14,6 +14,7 @@ import android.view.MenuItem;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -250,7 +251,7 @@ public class DownloadTrigsActivity extends BaseActivity implements SyncListener 
     private Trig.Physical mapCategoryCode(String categoryCode, String legacyPhysicalType) {
         // Try new category_code first
         if (categoryCode != null && !categoryCode.trim().isEmpty()) {
-            String normalized = categoryCode.trim().toUpperCase();
+            String normalized = categoryCode.trim().toUpperCase(Locale.ROOT);
             switch (normalized) {
                 case "PILLAR":
                     return Trig.Physical.PILLAR;
@@ -291,7 +292,7 @@ public class DownloadTrigsActivity extends BaseActivity implements SyncListener 
         if (currentUse == null || currentUse.trim().isEmpty()) {
             return Trig.Current.NONE;
         }
-        String normalized = currentUse.trim().toLowerCase();
+        String normalized = currentUse.trim().toLowerCase(Locale.ROOT);
         if (normalized.contains("active")) {
             return Trig.Current.ACTIVE;
         }
@@ -317,7 +318,7 @@ public class DownloadTrigsActivity extends BaseActivity implements SyncListener 
         if (historicUse == null || historicUse.trim().isEmpty()) {
             return Trig.Historic.UNKNOWN;
         }
-        String normalized = historicUse.trim().toLowerCase();
+        String normalized = historicUse.trim().toLowerCase(Locale.ROOT);
         if (normalized.contains("primary")) {
             return Trig.Historic.PRIMARY;
         }

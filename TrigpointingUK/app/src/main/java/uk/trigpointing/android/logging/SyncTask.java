@@ -9,6 +9,7 @@ import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -341,9 +342,9 @@ public class SyncTask implements ProgressListener {
         // Build API request using TrigApiClient
         TrigApiClient.LogCreateRequest request = new TrigApiClient.LogCreateRequest();
         request.trigId = trigId;
-        request.date = String.format("%04d-%02d-%02d", 
+        request.date = String.format(Locale.ROOT, "%04d-%02d-%02d", 
             c.getInt(yearIndex), c.getInt(monthIndex) + 1, c.getInt(dayIndex));
-        request.time = String.format("%02d:%02d:00", 
+        request.time = String.format(Locale.ROOT, "%02d:%02d:00", 
             c.getInt(hourIndex), c.getInt(minutesIndex));
         request.osgbGridref = c.getString(gridrefIndex);
         request.fbNumber = c.getString(fbIndex);

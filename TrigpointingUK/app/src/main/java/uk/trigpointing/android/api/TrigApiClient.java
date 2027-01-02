@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import uk.trigpointing.android.BuildConfig;
@@ -140,9 +141,9 @@ public class TrigApiClient {
             return false;
         }
 
-        String code = error.getCode() != null ? error.getCode().trim().toLowerCase() : "";
-        String description = error.getDescription() != null ? error.getDescription().trim().toLowerCase() : "";
-        String message = error.getMessage() != null ? error.getMessage().trim().toLowerCase() : "";
+        String code = error.getCode() != null ? error.getCode().trim().toLowerCase(Locale.ROOT) : "";
+        String description = error.getDescription() != null ? error.getDescription().trim().toLowerCase(Locale.ROOT) : "";
+        String message = error.getMessage() != null ? error.getMessage().trim().toLowerCase(Locale.ROOT) : "";
         Integer statusCode = error.getStatusCode();
 
         // Definitive refresh token/session failures from Auth0 OAuth responses.

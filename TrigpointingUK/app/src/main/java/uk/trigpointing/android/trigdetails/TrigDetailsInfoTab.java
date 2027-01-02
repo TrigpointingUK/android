@@ -165,7 +165,7 @@ public class TrigDetailsInfoTab extends TrigTabFragment {
         mLatitude  = c.getDouble(latIndex);
         mLongitude = c.getDouble(lonIndex);
         
-        mWaypoint = String.format(Locale.getDefault(), "TP%04d", c.getLong(idIndex));
+        mWaypoint = String.format(Locale.ROOT, "TP%04d", c.getLong(idIndex));
         
         TextView tv;
         
